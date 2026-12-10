@@ -3,6 +3,8 @@ import {
   addItem,
   cartTotals,
   discountPercent,
+  freeShippingRemainingCents,
+  normalizeCode,
   itemCount,
   parseCart,
   removeItem,
@@ -126,5 +128,27 @@ describe("parseCart", () => {
       { productId: "kahvimuki", quantity: 2 },
     ]);
     expect(parseCart(raw)).toEqual([{ productId: "kahvimuki", quantity: 3 }]);
+  });
+});
+
+describe("normalizeCode", () => {
+  test("trims and upper-cases", () => {
+    expect(normalizeCode("  terve10 ")).toBe("TERVE10");
+  });
+});
+
+describe("freeShippingRemainingCents", () => {
+  test("tells how much is missing from free shipping", () => {
+    expect(freeShippingRemainingCents(cartTotals(addItem([], "kahvimuki")))).toBe(5000 - 1290);
+  });
+
+  test("counts the discount", () => {
+    const totals = cartTotals(addItem([], "kahvimuki"), "TERVE10"); // 12,90 - 1,29
+    expect(freeShippingRemainingCents(totals)).toBe(5000 - 1161);
+  });
+
+  test("is 0 when shipping is free or the cart is empty", () => {
+    expect(freeShippingRemainingCents(cartTotals(addItem([], "poytalamppu")))).toBe(0);
+    expect(freeShippingRemainingCents(cartTotals([]))).toBe(0);
   });
 });

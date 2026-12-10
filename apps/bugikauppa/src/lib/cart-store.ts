@@ -1,43 +1,20 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { addItem, parseCart, removeItem, setQuantity, type Cart } from "./cart.ts";
+import {
+  addItem,
+  discountPercent,
+  normalizeCode,
+  parseCart,
+  removeItem,
+  setQuantity,
+  type Cart,
+} from "./cart.ts";
 
 // The cart lives in the browser (localStorage), so every visitor – and every
 // parallel test agent with its own browser context – has a separate cart.
-const KEY = "bugikauppa:ostoskori";
-const EMPTY: Cart = [];
+
 const listeners = new Set<() => void>();
-
-let cachedRaw: string | null = null;
-let cached: Cart = EMPTY;
-
-function readRaw(): string | null {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null; // storage blocked (e.g. private mode)
-  }
-}
-
-/** Returns the same array until the stored value changes, as React requires. */
-function getSnapshot(): Cart {
-  const raw = readRaw();
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cached = parseCart(raw);
-  }
-  return cached;
-}
-
-function write(cart: Cart): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(cart));
-  } catch {
-    // ignore: cart just isn't saved
-  }
-  for (const listener of listeners) listener();
-}
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
@@ -48,15 +25,84 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
+/**
+ * A value saved in localStorage under `key`. `parse` turns the saved string
+ * back into a value; the snapshot is cached so React gets the same object
+ * until the stored string changes.
+ */
+function storedValue<T>(key: string, parse: (raw: string | null) => T) {
+  let cachedRaw: string | null = null;
+  let cached = parse(null);
+  const empty = cached;
+
+  function get(): T {
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(key);
+    } catch {
+      // storage blocked (e.g. private mode)
+    }
+    if (raw !== cachedRaw) {
+      cachedRaw = raw;
+      cached = parse(raw);
+    }
+    return cached;
+  }
+
+  function set(value: string | null): void {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {
+      // ignore: value just isn't saved
+    }
+    notify();
+  }
+
+  // On the server (and the first render) the value is empty.
+  const use = () => useSyncExternalStore(subscribe, get, () => empty);
+  return { get, set, use };
+}
+
+const cartStore = storedValue("bugikauppa:ostoskori", parseCart);
+
+const discountStore = storedValue("bugikauppa:alennuskoodi", (raw) =>
+  raw && discountPercent(raw) !== undefined ? normalizeCode(raw) : null,
+);
+
+const saveCart = (cart: Cart) => cartStore.set(JSON.stringify(cart));
+
 export function useCart() {
-  // On the server (and the first render) the cart is empty.
-  const cart = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
   return {
-    cart,
-    add: (productId: string, quantity = 1) => write(addItem(getSnapshot(), productId, quantity)),
+    cart: cartStore.use(),
+    add: (productId: string, quantity = 1) => saveCart(addItem(cartStore.get(), productId, quantity)),
     setQuantity: (productId: string, quantity: number) =>
-      write(setQuantity(getSnapshot(), productId, quantity)),
-    remove: (productId: string) => write(removeItem(getSnapshot(), productId)),
-    clear: () => write(EMPTY),
+      saveCart(setQuantity(cartStore.get(), productId, quantity)),
+    remove: (productId: string) => saveCart(removeItem(cartStore.get(), productId)),
+    clear: () => cartStore.set(null),
   };
+}
+
+export function useDiscountCode() {
+  return {
+    code: discountStore.use(),
+    /** Saves the code if it is valid; returns whether it was. */
+    apply: (code: string): boolean => {
+      if (discountPercent(code) === undefined) return false;
+      discountStore.set(normalizeCode(code));
+      return true;
+    },
+    remove: () => discountStore.set(null),
+  };
+}
+
+const noop = () => () => {};
+
+/** False on the server and during hydration, true once browser storage can be read. */
+export function useHydrated(): boolean {
+  return useSyncExternalStore(noop, () => true, () => false);
 }

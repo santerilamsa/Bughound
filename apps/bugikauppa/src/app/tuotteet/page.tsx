@@ -21,11 +21,11 @@ export default async function ProductsPage({ searchParams }: Props) {
       <form className="filters" role="search" action="/tuotteet">
         <label>
           Hae tuotteita
-          <input type="search" name="haku" defaultValue={search} />
+          <input type="search" name="haku" aria-label="Hae tuotteita" defaultValue={search} />
         </label>
         <label>
           Kategoria
-          <select name="kategoria" defaultValue={category}>
+          <select name="kategoria" aria-label="Kategoria" defaultValue={category}>
             <option value="">Kaikki</option>
             {categories.map((c) => (
               <option key={c} value={c}>
