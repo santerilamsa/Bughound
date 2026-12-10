@@ -18,7 +18,7 @@ TypeScript-monorepo (pnpm workspaces). Next.js molemmissa sovelluksissa. Paikall
 ## Frontendit
 
 * **Bugikauppa** on tavallinen pieni verkkokauppa: pidä se yksinkertaisena (pelkkä CSS, ei UI-kirjastoa). Semanttinen HTML ja selkeät saavutettavat nimet, koska agentit lukevat sivua saavutettavuuspuun kautta. Ulkoasun viimeistely tehdään vasta, kun toiminnot ja e2e-testit ovat valmiit.
-* **Hallintapaneeli** näkyy demossa, joten panosta siihen. Tekniikat: Next.js App Router + TypeScript, Tailwind CSS + shadcn/ui, Recharts eval-kaavioihin.
+* **Hallintapaneeli** Tekniikat: Next.js App Router + TypeScript, Tailwind CSS + shadcn/ui, Recharts eval-kaavioihin.
 * Hallintapaneelin näkymät (4):
   1. **Ajot** – lista aiemmista ajoista (päivämäärä, löydökset, hinta) ja nappi "Uusi ajo".
   2. **Uusi ajo** – valitaan testattava osoite, päällä olevat bugiliput ja agenttien määrä.
