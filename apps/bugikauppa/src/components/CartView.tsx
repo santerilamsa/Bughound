@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cartTotals, discountPercent, freeShippingRemainingCents } from "@/lib/cart.ts";
 import { useCart, useDiscountCode, useHydrated } from "@/lib/cart-store.ts";
 import { formatPrice } from "@/lib/products.ts";
+import { OrderSummary } from "./OrderSummary.tsx";
 import { QuantityInput } from "./QuantityInput.tsx";
 
 export function CartView() {
@@ -81,20 +82,7 @@ export function CartView() {
       <aside className="summary" aria-labelledby="yhteenveto">
         <h2 id="yhteenveto">Yhteenveto</h2>
         <DiscountForm />
-        <dl>
-          <dt>Välisumma</dt>
-          <dd>{formatPrice(totals.subtotalCents)}</dd>
-          {totals.discountCents > 0 && (
-            <>
-              <dt>Alennus ({discount.code})</dt>
-              <dd>-{formatPrice(totals.discountCents)}</dd>
-            </>
-          )}
-          <dt>Toimitus</dt>
-          <dd>{totals.shippingCents === 0 ? "Ilmainen" : formatPrice(totals.shippingCents)}</dd>
-          <dt className="total">Yhteensä</dt>
-          <dd className="total">{formatPrice(totals.totalCents)}</dd>
-        </dl>
+        <OrderSummary totals={totals} discountCode={discount.code} showLines={false} />
         {remaining > 0 && (
           <p className="muted small">
             Tilaa vielä {formatPrice(remaining)} edestä, niin toimitus on ilmainen.
