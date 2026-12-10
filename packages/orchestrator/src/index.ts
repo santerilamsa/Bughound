@@ -8,4 +8,4 @@ export {
   type QueueEvent,
   type QueueOptions,
 } from "./queue.ts";
-export { orchestrateRun, type OrchestrateOptions, type Roles, type RunSummary } from "./run.ts";
+export { orchestrateRun, RunFailedError, type OrchestrateOptions, type Roles, type RunSummary } from "./run.ts";
