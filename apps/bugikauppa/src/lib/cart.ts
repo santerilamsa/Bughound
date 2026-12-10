@@ -87,3 +87,28 @@ export function cartTotals(cart: Cart, discountCode?: string): CartTotals {
     totalCents: afterDiscount + shippingCents,
   };
 }
+
+/**
+ * Reads a cart saved as JSON (e.g. in localStorage). Anything invalid is
+ * dropped, and quantities are clamped to stock, so a tampered or stale
+ * value can never produce an impossible cart.
+ */
+export function parseCart(raw: string | null): Cart {
+  if (!raw) return [];
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+  let cart: Cart = [];
+  for (const item of data) {
+    if (typeof item !== "object" || item === null) continue;
+    const { productId, quantity } = item as Record<string, unknown>;
+    if (typeof productId !== "string" || typeof quantity !== "number") continue;
+    if (!Number.isFinite(quantity)) continue;
+    cart = addItem(cart, productId, quantity);
+  }
+  return cart;
+}
