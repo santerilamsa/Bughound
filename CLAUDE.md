@@ -1,6 +1,6 @@
 # BugHound
 
-Moniagenttinen QA-laboratorio: joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne. Pohja opinnäytetyölle MCP-työkalujen suunnittelusta ja agenttien arvioinnista.
+Moniagenttinen QA-laboratorio: joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne. Tavoite: mitata, kuinka hyvin agentit löytävät bugeja, ja selvittää, miten MCP-työkalujen suunnittelu vaikuttaa tuloksiin.
 
 ## Arkkitehtuuri
 
