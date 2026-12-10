@@ -1,44 +1,44 @@
 # BugHound
 
-A team of AI agents explores a web app, finds bugs and reports them – and evals measure how well they do it.
+Joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne – ja evalit mittaavat, kuinka hyvin ne siinä onnistuvat.
 
-> **Status:** early development. The monorepo skeleton runs; the demo shop, MCP server, agents and evals are next.
+> **Tila:** varhainen kehitysvaihe. Monorepon runko toimii; demokauppa, MCP-palvelin, agentit ja evalit ovat seuraavaksi vuorossa.
 
-<!-- Demo: add a GIF here as soon as an agent finds its first bug (step 4). This is the most important section. -->
+<!-- Demo: lisää GIF heti, kun agentti löytää ensimmäisen bugin (vaihe 4). Tärkein osio. -->
 
-<!-- Results: small eval table once step 5 runs (bugs found, false positives, cost per run). Real numbers only. -->
+<!-- Tulokset: pieni eval-taulukko vaiheen 5 jälkeen (löydetyt bugit, väärät positiiviset, hinta per ajo). Vain oikeita lukuja. -->
 
-## Architecture (planned)
+## Arkkitehtuuri (suunniteltu)
 
 ```mermaid
 flowchart LR
-  O[Orchestrator<br>task queue] --> P[Planner]
-  O --> T[Testers]
-  O --> R[Reporter]
-  T -- Playwright MCP --> S[Bugikauppa<br>demo shop]
-  P & T & R -- findings MCP --> F[(Findings<br>and test plans)]
-  E[Evals] -- toggle bug flags --> S
-  E -- compare with ground truth --> F
+  O[Orkestroija<br>tehtäväjono] --> P[Suunnittelija]
+  O --> T[Testaajat]
+  O --> R[Raportoija]
+  T -- Playwright MCP --> S[Bugikauppa<br>demokauppa]
+  P & T & R -- findings MCP --> F[(Löydökset ja<br>testisuunnitelmat)]
+  E[Evalit] -- bugiliput päälle/pois --> S
+  E -- vertaa totuuteen --> F
 ```
 
-A planner writes a test plan, testers explore the shop in parallel through a browser, and a reporter merges duplicate findings. Agents reach the app under test only through MCP tools.
+Suunnittelija kirjoittaa testisuunnitelman, testaajat tutkivat kauppaa rinnakkain selaimella ja raportoija yhdistää päällekkäiset löydökset. Agentit käsittelevät testattavaa sovellusta vain MCP-työkalujen kautta.
 
-## Tech
+## Tekniikat
 
 TypeScript (pnpm workspaces) · Next.js · MCP SDK · Playwright · Claude API · SQLite + Drizzle
 
-## Getting started
+## Käynnistys
 
-Requires Node 24+ and pnpm 12.
+Vaatii Node 24+ ja pnpm 12.
 
 ```sh
 git clone https://github.com/santerilamsa/Bughound.git
 cd Bughound
 pnpm install
-pnpm dev    # shop: http://localhost:3000, dashboard: http://localhost:3001
+pnpm dev    # kauppa: http://localhost:3000, hallintapaneeli: http://localhost:3001
 pnpm test
 ```
 
-<!-- Design decisions: 3–4 points once there is something to learn from (why our own MCP server, how tool descriptions affected results). -->
+<!-- Suunnittelupäätökset: 3–4 kohtaa, kun on jotain opittavaa (miksi oma MCP-palvelin, miten työkalukuvaukset vaikuttivat tuloksiin). -->
 
-<!-- Roadmap and author: next steps, name, LinkedIn link. -->
+<!-- Tiekartta ja tekijä: seuraavat askeleet, nimi, LinkedIn-linkki. -->
