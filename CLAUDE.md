@@ -36,7 +36,7 @@ TypeScript-monorepo (pnpm workspaces). Next.js molemmissa sovelluksissa. Paikall
 * `findings-mcp`:n työkalukuvaukset ovat osa tutkimusta: pidä ne yhdessä tiedostossa ja versioi muutokset.
 * Älä koskaan commitoi salaisuuksia. API-avaimet ovat tiedostossa `.env` (gitignoroitu); `.env.example` listaa nimet.
 * Bugit eivät saa koskaan vuotaa agenttien prompteihin tai työkalukuvauksiin (se pilaisi evalit).
-* Kirjoita README-osiot sitä mukaa kuin ominaisuuksia valmistuu, jotta repo on aina esittelykunnossa.
+* Kirjoita README-osiot sitä mukaa kuin ominaisuuksia valmistuu.
 * Kieli: dokumentaatio (README, CLAUDE.md) ja käyttöliittymän tekstit suomeksi; koodi ja koodikommentit englanniksi.
 
 ## Komennot
