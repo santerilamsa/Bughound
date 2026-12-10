@@ -1,0 +1,11 @@
+{
+  "name": "@bughound/evals",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "eval": "node src/index.ts"
+  }
+}
