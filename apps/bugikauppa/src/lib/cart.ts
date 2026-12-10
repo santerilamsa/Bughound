@@ -1,3 +1,10 @@
+import {
+  BUG_CART_COUNT_LINES,
+  BUG_DISCOUNT_STACKS,
+  BUG_FREE_SHIPPING_BEFORE_DISCOUNT,
+  BUG_NEGATIVE_QUANTITY,
+  BUG_STOCK_NOT_ENFORCED,
+} from "../bugs.config.ts";
 import { getProduct, type Product } from "./products.ts";
 
 export interface CartLine {
@@ -21,17 +28,25 @@ export function normalizeCode(code: string): string {
 }
 
 export function discountPercent(code: string): number | undefined {
+  if (BUG_DISCOUNT_STACKS) {
+    // Several codes separated by spaces add up.
+    const parts = normalizeCode(code).split(/\s+/).map((c) => discountCodes[c]);
+    if (parts.some((p) => p === undefined)) return undefined;
+    return (parts as number[]).reduce((sum, p) => sum + p, 0);
+  }
   return discountCodes[normalizeCode(code)];
 }
 
 function clamp(quantity: number, product: Product): number {
-  return Math.max(0, Math.min(Math.floor(quantity), product.stock));
+  const max = BUG_STOCK_NOT_ENFORCED ? Infinity : product.stock;
+  const min = BUG_NEGATIVE_QUANTITY ? -Infinity : 0;
+  return Math.max(min, Math.min(Math.floor(quantity), max));
 }
 
 /** Adds a product; the quantity in the cart never exceeds stock. */
 export function addItem(cart: Cart, productId: string, quantity = 1): Cart {
   const product = getProduct(productId);
-  if (!product || quantity <= 0) return cart;
+  if (!product || (BUG_NEGATIVE_QUANTITY ? quantity === 0 : quantity <= 0)) return cart;
   const current = cart.find((l) => l.productId === productId)?.quantity ?? 0;
   return setQuantity(cart, productId, current + quantity);
 }
@@ -53,6 +68,7 @@ export function removeItem(cart: Cart, productId: string): Cart {
 }
 
 export function itemCount(cart: Cart): number {
+  if (BUG_CART_COUNT_LINES) return cart.length;
   return cart.reduce((sum, l) => sum + l.quantity, 0);
 }
 
@@ -82,8 +98,9 @@ export function cartTotals(cart: Cart, discountCode?: string): CartTotals {
   const percent = discountCode ? (discountPercent(discountCode) ?? 0) : 0;
   const discountCents = Math.round((subtotalCents * percent) / 100);
   const afterDiscount = subtotalCents - discountCents;
+  const shippingBase = BUG_FREE_SHIPPING_BEFORE_DISCOUNT ? subtotalCents : afterDiscount;
   const shippingCents =
-    lines.length === 0 || afterDiscount >= FREE_SHIPPING_FROM_CENTS ? 0 : SHIPPING_CENTS;
+    lines.length === 0 || shippingBase >= FREE_SHIPPING_FROM_CENTS ? 0 : SHIPPING_CENTS;
   return {
     lines,
     subtotalCents,

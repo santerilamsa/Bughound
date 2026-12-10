@@ -1,3 +1,5 @@
+import { BUG_POSTAL_CODE_4_DIGITS } from "../bugs.config.ts";
+
 export interface CheckoutForm {
   name: string;
   email: string;
@@ -23,7 +25,7 @@ export const emptyCheckoutForm: CheckoutForm = {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9][0-9 ()-]{5,19}$/;
-const POSTAL_CODE = /^\d{5}$/;
+const POSTAL_CODE = BUG_POSTAL_CODE_4_DIGITS ? /^\d{4,5}$/ : /^\d{5}$/;
 const MAX_LENGTH = 100;
 
 function text(value: string, label: string): string | undefined {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BUG_STOCK_NOT_ENFORCED } from "@/bugs.config.ts";
 import { useCart } from "@/lib/cart-store.ts";
 import type { Product } from "@/lib/products.ts";
 
@@ -10,7 +11,7 @@ export function AddToCart({ product }: { product: Product }) {
   const [message, setMessage] = useState("");
 
   const inCart = cart.find((l) => l.productId === product.id)?.quantity ?? 0;
-  const available = product.stock - inCart;
+  const available = BUG_STOCK_NOT_ENFORCED ? Infinity : product.stock - inCart;
 
   if (product.stock === 0) {
     return <p className="sold-out">Loppu varastosta</p>;
@@ -33,7 +34,7 @@ export function AddToCart({ product }: { product: Product }) {
           type="number"
           aria-label="Määrä"
           min={1}
-          max={Math.max(available, 1)}
+          max={Number.isFinite(available) ? Math.max(available, 1) : undefined}
           value={quantity}
           disabled={available === 0}
           onChange={(e) => setQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))}

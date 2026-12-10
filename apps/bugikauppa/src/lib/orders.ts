@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { BUG_ORDER_LOSES_DISCOUNT } from "../bugs.config.ts";
 import { cartTotals, discountPercent, parseCart, type CartTotals } from "./cart.ts";
 import { cleanCheckout, validateCheckout, type CheckoutErrors, type CheckoutForm } from "./checkout.ts";
 
@@ -60,7 +61,7 @@ export function placeOrder(
     return { ok: false, errors: {}, message: "Ostoskorisi on tyhjä." };
   }
 
-  const code = input.discountCode && discountPercent(input.discountCode) !== undefined
+  const code = !BUG_ORDER_LOSES_DISCOUNT && input.discountCode && discountPercent(input.discountCode) !== undefined
     ? input.discountCode.trim().toUpperCase()
     : null;
 

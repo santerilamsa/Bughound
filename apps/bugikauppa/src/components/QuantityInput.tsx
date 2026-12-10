@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BUG_NEGATIVE_QUANTITY } from "@/bugs.config.ts";
 
 type Props = {
   label: string;
@@ -27,7 +28,7 @@ export function QuantityInput({ label, value, max, onChange }: Props) {
       onChange={(e) => {
         setDraft(e.target.value);
         const n = Number(e.target.value);
-        if (e.target.value !== "" && Number.isInteger(n) && n >= 1) onChange(n);
+        if (e.target.value !== "" && Number.isInteger(n) && (BUG_NEGATIVE_QUANTITY || n >= 1)) onChange(n);
       }}
       onBlur={() => setDraft(null)}
     />

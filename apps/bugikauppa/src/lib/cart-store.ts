@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { BUG_DISCOUNT_STACKS } from "../bugs.config.ts";
 import {
   addItem,
   discountPercent,
@@ -93,7 +94,8 @@ export function useDiscountCode() {
     /** Saves the code if it is valid; returns whether it was. */
     apply: (code: string): boolean => {
       if (discountPercent(code) === undefined) return false;
-      discountStore.set(normalizeCode(code));
+      const current = discountStore.get();
+      discountStore.set(BUG_DISCOUNT_STACKS && current ? `${current} ${normalizeCode(code)}` : normalizeCode(code));
       return true;
     },
     remove: () => discountStore.set(null),

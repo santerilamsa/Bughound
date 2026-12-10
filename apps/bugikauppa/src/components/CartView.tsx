@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { BUG_DISCOUNT_STACKS } from "@/bugs.config.ts";
 import { cartTotals, discountPercent, freeShippingRemainingCents } from "@/lib/cart.ts";
 import { useCart, useDiscountCode, useHydrated } from "@/lib/cart-store.ts";
 import { formatPrice } from "@/lib/products.ts";
@@ -101,46 +102,48 @@ function DiscountForm() {
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
 
-  if (discount.code) {
-    return (
-      <p>
-        Alennuskoodi <strong>{discount.code}</strong> (-{discountPercent(discount.code)} %){" "}
-        <button type="button" className="link-button" onClick={discount.remove}>
-          Poista koodi
-        </button>
-      </p>
-    );
-  }
+  const applied = discount.code && (
+    <p>
+      Alennuskoodi <strong>{discount.code}</strong> (-{discountPercent(discount.code)} %){" "}
+      <button type="button" className="link-button" onClick={discount.remove}>
+        Poista koodi
+      </button>
+    </p>
+  );
+  if (applied && !BUG_DISCOUNT_STACKS) return applied;
 
   return (
-    <form
-      className="discount"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (discount.apply(input)) {
-          setInput("");
-          setError("");
-        } else {
-          setError("Alennuskoodi ei kelpaa.");
-        }
-      }}
-    >
-      <label>
-        Alennuskoodi
-        <input
-          aria-label="Alennuskoodi"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "alennus-virhe" : undefined}
-        />
-      </label>
-      <button type="submit">Käytä</button>
-      {error && (
-        <p id="alennus-virhe" role="alert" className="error">
-          {error}
-        </p>
-      )}
-    </form>
+    <>
+      {applied}
+      <form
+        className="discount"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (discount.apply(input)) {
+            setInput("");
+            setError("");
+          } else {
+            setError("Alennuskoodi ei kelpaa.");
+          }
+        }}
+      >
+        <label>
+          Alennuskoodi
+          <input
+            aria-label="Alennuskoodi"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "alennus-virhe" : undefined}
+          />
+        </label>
+        <button type="submit">Käytä</button>
+        {error && (
+          <p id="alennus-virhe" role="alert" className="error">
+            {error}
+          </p>
+        )}
+      </form>
+    </>
   );
 }

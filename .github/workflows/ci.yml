@@ -52,7 +52,7 @@ jobs:
             echo "::error::@playwright/test is $installed but the container image is v1.65.2. Update the image tag in ci.yml."
             exit 1
           fi
-      # Playwright builds the shop and starts it on port 3100 (see playwright.config.ts)
+      # Playwright builds the shop twice (bugs off / all bugs on) and starts it on ports 4100 and 4101 (see playwright.config.ts)
       - run: pnpm e2e
       - uses: actions/upload-artifact@v7
         if: failure()

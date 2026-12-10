@@ -1,14 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { addToCart, cartLink, summaryValue } from "./helpers.ts";
-
-async function fillValidForm(page: Page) {
-  await page.getByRole("textbox", { name: "Nimi" }).fill("Maija Meikäläinen");
-  await page.getByRole("textbox", { name: "Sähköposti" }).fill("maija@esimerkki.fi");
-  await page.getByRole("textbox", { name: "Katuosoite" }).fill("Testikatu 1");
-  await page.getByRole("textbox", { name: "Postinumero" }).fill("00100");
-  await page.getByRole("textbox", { name: "Postitoimipaikka" }).fill("Helsinki");
-  await page.getByRole("checkbox", { name: "Hyväksyn toimitusehdot" }).check();
-}
+import { expect, test } from "@playwright/test";
+import { addToCart, cartLink, fillValidForm, summaryValue } from "./helpers.ts";
 
 test("checkout with an empty cart", async ({ page }) => {
   await page.goto("/kassa");

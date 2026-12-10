@@ -4,7 +4,7 @@
 
 Joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne – ja evalit mittaavat, kuinka hyvin ne siinä onnistuvat.
 
-> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin ja agenttien runko (suunnittelija ja testaajat) ovat valmiit; orkestroija, bugiliput ja evalit ovat seuraavaksi vuorossa.
+> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin, agenttien runko (suunnittelija ja testaajat) ja kahdeksan istutettua bugia ovat valmiit; orkestroija ja evalit ovat seuraavaksi vuorossa.
 
 <!-- Demo: lisää GIF heti, kun agentti löytää ensimmäisen bugin (vaihe 4). Tärkein osio. -->
 
@@ -24,6 +24,16 @@ flowchart LR
 ```
 
 Suunnittelija kirjoittaa testisuunnitelman, testaajat tutkivat kauppaa rinnakkain selaimella ja raportoija yhdistää päällekkäiset löydökset. Agentit käsittelevät testattavaa sovellusta vain MCP-työkalujen kautta.
+
+## Istutetut bugit
+
+Bugikauppaan on istutettu kahdeksan bugia, jotka ovat eritasoisia (helppo, keskitaso, vaikea) ja jakautuvat hakuun, tuotesivulle, ostoskoriin, kassalle ja tilaukseen. Jokainen on oman lippunsa takana tiedostossa [`bugs.config.ts`](apps/bugikauppa/src/bugs.config.ts), ja kaikki ovat oletuksena pois päältä. Lippu kytketään päälle ympäristömuuttujalla:
+
+```sh
+NEXT_PUBLIC_BUG_DISCOUNT_STACKS=1 pnpm dev
+```
+
+E2E-testit ajetaan kahta buildia vastaan: puhdas kauppa (kaikki testit menevät läpi) ja kauppa, jossa kaikki bugit ovat päällä (jokainen bugi todistetusti näkyy selaimessa). Liput korvautuvat buildissa vakioilla, joten lippujen nimet eivät päädy selaimelle eikä agentti voi lukea niitä sivun koodista. Evalien vastausavain on tiedostossa `evals/src/bugs.ts`, eikä sitä koskaan anneta agenteille.
 
 ## Löydösten MCP-palvelin
 
@@ -69,7 +79,7 @@ cd Bughound
 pnpm install
 pnpm dev    # kauppa: http://localhost:3000, hallintapaneeli: http://localhost:3001
 pnpm test   # yksikkötestit (Vitest)
-pnpm e2e    # selaintestit (Playwright); ensimmäisellä kerralla: pnpm --filter @bughound/bugikauppa exec playwright install chromium
+pnpm e2e    # selaintestit (Playwright, portit 4100 ja 4101); ensimmäisellä kerralla: pnpm --filter @bughound/bugikauppa exec playwright install chromium
 ```
 
 <!-- Suunnittelupäätökset: 3–4 kohtaa, kun on jotain opittavaa (miksi oma MCP-palvelin, miten työkalukuvaukset vaikuttivat tuloksiin). -->

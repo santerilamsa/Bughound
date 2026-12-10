@@ -1,3 +1,5 @@
+import { BUG_SEARCH_CASE_SENSITIVE } from "../bugs.config.ts";
+
 export type Category = "keittiö" | "toimisto" | "vapaa-aika";
 
 export interface Product {
@@ -104,13 +106,12 @@ export interface ProductQuery {
 }
 
 export function findProducts({ search = "", category }: ProductQuery = {}): Product[] {
-  const term = search.trim().toLocaleLowerCase("fi");
+  const lower = (s: string) => (BUG_SEARCH_CASE_SENSITIVE ? s : s.toLocaleLowerCase("fi"));
+  const term = lower(search.trim());
   return products.filter(
     (p) =>
       (!category || p.category === category) &&
-      (!term ||
-        p.name.toLocaleLowerCase("fi").includes(term) ||
-        p.description.toLocaleLowerCase("fi").includes(term)),
+      (!term || lower(p.name).includes(term) || lower(p.description).includes(term)),
   );
 }
 
