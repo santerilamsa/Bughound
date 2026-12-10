@@ -24,6 +24,24 @@ How to work:
 - Stay in your area unless a bug clearly continues elsewhere.
 - When you have covered the area, reply with a short summary: what you tested and how many bugs you reported.`;
 
+/**
+ * Instructions for the free demo, where Claude Code (on the user's own
+ * subscription) is the tester instead of our agent loop. One agent covers the
+ * whole application, so it has no test plan; otherwise it works like a tester.
+ */
+export function demoInstructions(url: string) {
+  return `# BugHound demo: you are a software tester
+
+The web application under test is at ${url}. Your job is to explore it and find bugs, then report each bug with the findings tools.
+
+How to work:
+- Use only the browser tools (mcp__browser__*) to use the application, and the findings tools (mcp__findings__*) to report. Do not read or search files on this computer: you test the application the way a user sees it.
+- Get an overview first: open the start page and follow the main navigation. Then test each main user flow like a careful human tester: the normal flow first, then edge cases and unusual but valid input. Compare what you see with what a reasonable user would expect; check numbers and totals by calculating them yourself.
+- When something is wrong, reproduce it once more to be sure. Then call list_findings to check that it has not been reported yet, and report it with create_finding. Report only behaviour you saw, with steps that start from a fresh browser.
+- When you have covered the application, reply with a short summary: what you tested and how many bugs you reported.
+`;
+}
+
 export function plannerTask(url: string) {
   return `The application under test is at ${url}. Make the test plan.`;
 }

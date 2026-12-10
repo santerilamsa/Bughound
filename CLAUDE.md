@@ -34,7 +34,7 @@ TypeScript-monorepo (pnpm workspaces). Next.js molemmissa sovelluksissa. Paikall
 * Jokainen feature ja fix omaan haaraansa (`feat/…`, `fix/…`, `docs/…`, `ci/…`) ja PR:llä mainiin. CI:n pitää mennä läpi ennen mergeä.
 * Agentit saavat koskea testattavaan sovellukseen vain MCP-työkalujen kautta – ei koskaan suoraa tietokantayhteyttä.
 * `findings-mcp`:n työkalukuvaukset ovat osa tutkimusta: pidä ne yhdessä tiedostossa ja versioi muutokset.
-* Älä koskaan commitoi salaisuuksia. API-avaimet ovat tiedostossa `.env` (gitignoroitu); `.env.example` listaa nimet.
+* Älä koskaan commitoi salaisuuksia. API-avaimet ovat tiedostossa `.env` (gitignoroitu).
 * Bugit eivät saa koskaan vuotaa agenttien prompteihin tai työkalukuvauksiin (se pilaisi evalit).
 * Kirjoita README-osiot sitä mukaa kuin ominaisuuksia valmistuu.
 * Kieli: dokumentaatio (README, CLAUDE.md) ja käyttöliittymän tekstit suomeksi; koodi ja koodikommentit englanniksi.

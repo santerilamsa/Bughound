@@ -99,6 +99,15 @@ describe("findings", () => {
     expect((await call(otherRun, "list_findings")).data.count).toBe(0);
   });
 
+  test("the latest run is the one that reported last", () => {
+    const store = memoryStore();
+    expect(store.latestRunId()).toBeUndefined();
+    const ctx = { agentId: "tester-1", descriptionsVersion: DESCRIPTIONS_VERSION };
+    store.createFinding({ ...ctx, runId: "run-1" }, { ...bug, severity: "high" as const });
+    store.createFinding({ ...ctx, runId: "run-2" }, { ...bug, severity: "high" as const });
+    expect(store.latestRunId()).toBe("run-2");
+  });
+
   test("list can be filtered by address", async () => {
     const client = await connect(memoryStore());
     await call(client, "create_finding", bug);

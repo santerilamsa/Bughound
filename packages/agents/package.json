@@ -6,6 +6,8 @@
   "exports": "./src/index.ts",
   "scripts": {
     "agents": "node --env-file-if-exists=../../.env src/cli.ts",
+    "demo": "node src/demo-cli.ts",
+    "findings": "node src/findings-cli.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

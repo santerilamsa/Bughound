@@ -1,4 +1,6 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { createFindingsServer } from "./server.ts";
 import { openStore } from "./store.ts";
 
@@ -19,7 +21,10 @@ function required(name: string): string {
   return value;
 }
 
-const store = openStore(process.env.BUGHOUND_DB ?? "bughound.db");
+const dbPath = process.env.BUGHOUND_DB ?? "bughound.db";
+// SQLite creates the file but not its folder (e.g. data/ on a fresh clone).
+mkdirSync(dirname(dbPath), { recursive: true });
+const store = openStore(dbPath);
 const server = createFindingsServer({
   store,
   runId: required("BUGHOUND_RUN_ID"),
