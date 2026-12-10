@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
     "e2e": "pnpm --filter @bughound/bugikauppa e2e",
+    "agents": "pnpm --filter @bughound/agents agents",
     "eval": "pnpm --filter @bughound/evals eval"
   },
   "devDependencies": {

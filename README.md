@@ -4,7 +4,7 @@
 
 Joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne – ja evalit mittaavat, kuinka hyvin ne siinä onnistuvat.
 
-> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin on valmis; agentit ja evalit ovat seuraavaksi vuorossa.
+> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin ja agenttien runko (suunnittelija ja testaajat) ovat valmiit; orkestroija, bugiliput ja evalit ovat seuraavaksi vuorossa.
 
 <!-- Demo: lisää GIF heti, kun agentti löytää ensimmäisen bugin (vaihe 4). Tärkein osio. -->
 
@@ -37,6 +37,23 @@ Suunnittelija kirjoittaa testisuunnitelman, testaajat tutkivat kauppaa rinnakkai
 | `list_findings` | Listaa ajon löydökset, jotta samaa bugia ei raportoida kahdesti |
 
 Orkestroija käynnistää jokaiselle agentille oman palvelinprosessin (stdio) ja antaa ajon ja agentin tunnisteen ympäristömuuttujina, joten agentti ei voi kirjoittaa toisen ajon tietoihin. Prosessit jakavat saman SQLite-tiedoston. Työkalukuvaukset ovat yhdessä tiedostossa (`src/descriptions.ts`) ja versioitu: jokainen löydös tallentaa, millä kuvausversiolla se tehtiin, jotta evaleissa voi verrata versioita.
+
+## Agentit
+
+`packages/agents` sisältää agenttisilmukan: malli pyytää työkaluja, silmukka ajaa ne MCP:n kautta ja palauttaa tulokset, kunnes agentti on valmis. Jokainen agentti saa oman selaimen (Playwright MCP, eristetty profiili) ja oman findings-palvelimensa.
+
+* **Suunnittelija** tutustuu sovellukseen ja tallentaa testisuunnitelman, jossa on 3–5 aluetta.
+* **Testaajat** tutkivat kukin omaa aluettaan rinnakkain ja raportoivat bugit.
+
+Silmukka on kirjoitettu itse (ei SDK:n tool runneria), jotta jokaisesta työkalukutsusta syntyy tapahtuma hallintapaneelin aikajanalle. Kustannus lasketaan joka kierrokselta, ja keskustelu välimuistitetaan (prompt caching), joten pitkässä ajossa maksetaan täysi hinta vain uusista tokeneista.
+
+Kokeile (maksaa API-kutsuja):
+
+```sh
+ant auth login        # tai ANTHROPIC_API_KEY tiedostoon .env
+pnpm dev              # kauppa portissa 3000
+pnpm agents --url http://localhost:3000 --testers 2
+```
 
 ## Tekniikat
 

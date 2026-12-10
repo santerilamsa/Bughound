@@ -10,3 +10,6 @@ next-env.d.ts
 test-results/
 playwright-report/
 .claude/
+
+# Agent runs: SQLite database and screenshots
+data/

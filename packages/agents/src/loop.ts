@@ -1,0 +1,132 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { addUsage, emptyUsage, usageOf, type Usage } from "./cost.ts";
+import type { McpToolset } from "./mcp.ts";
+
+/** What happens during a run; the orchestrator forwards these to the dashboard (SSE). */
+export type AgentEvent =
+  | { type: "text"; agent: string; text: string }
+  | { type: "tool_call"; agent: string; id: string; toolset: string; tool: string; input: unknown }
+  | { type: "tool_result"; agent: string; id: string; tool: string; isError: boolean; text: string; images: number }
+  | { type: "usage"; agent: string; turn: number; usage: Usage; total: Usage }
+  | { type: "done"; agent: string; reason: StopReason; turns: number; total: Usage };
+
+export type StopReason = "finished" | "max_turns" | "refusal" | "max_tokens";
+
+/** The one API call the loop makes; injectable so tests can script the model. */
+export type CreateMessage = (params: Anthropic.Beta.MessageCreateParamsNonStreaming) => Promise<Anthropic.Beta.BetaMessage>;
+
+export interface AgentOptions {
+  agent: string;
+  model: string;
+  effort: "low" | "medium" | "high" | "xhigh" | "max";
+  system: string;
+  task: string;
+  toolsets: McpToolset[];
+  createMessage: CreateMessage;
+  /** Hard cap on model turns so a confused agent cannot run (and spend) forever. */
+  maxTurns: number;
+  onEvent?: (event: AgentEvent) => void;
+}
+
+export interface AgentResult {
+  reason: StopReason;
+  turns: number;
+  finalText: string;
+  usage: Usage;
+}
+
+/**
+ * The agent loop: ask the model, run the tools it asks for through MCP, send
+ * the results back, repeat until it stops. A manual loop (not the SDK's tool
+ * runner) so that every tool call can be reported as an event.
+ */
+export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
+  const { agent, toolsets } = opts;
+  const emit = opts.onEvent ?? (() => {});
+  const owner = toolOwners(toolsets);
+  const tools = toolsets.flatMap((t) => t.tools);
+
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: opts.task }];
+  let total = emptyUsage();
+  let finalText = "";
+
+  for (let turn = 1; turn <= opts.maxTurns; turn++) {
+    const response = await opts.createMessage({
+      model: opts.model,
+      max_tokens: 16000,
+      system: opts.system,
+      tools,
+      messages,
+      output_config: { effort: opts.effort },
+      // Caches the growing conversation, so each turn pays full price only for what is new.
+      cache_control: { type: "ephemeral" },
+      // If a safety classifier declines a turn, the API retries it on a fallback model.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    });
+
+    const usage = usageOf(opts.model, response.usage);
+    total = addUsage(total, usage);
+    emit({ type: "usage", agent, turn, usage, total });
+
+    // Thinking blocks must go back unchanged, so the whole content is appended.
+    messages.push({ role: "assistant", content: response.content });
+
+    const text = response.content
+      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("\n")
+      .trim();
+    if (text) {
+      finalText = text;
+      emit({ type: "text", agent, text });
+    }
+
+    if (response.stop_reason === "refusal") return done("refusal", turn);
+    // A tool call cut off at max_tokens may look valid but be truncated: never run it.
+    if (response.stop_reason === "max_tokens") return done("max_tokens", turn);
+
+    const calls = response.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+    if (calls.length === 0) return done("finished", turn);
+
+    // All results of one turn go back in a single user message.
+    const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+    for (const call of calls) {
+      const toolset = owner.get(call.name);
+      emit({ type: "tool_call", agent, id: call.id, toolset: toolset?.name ?? "?", tool: call.name, input: call.input });
+      const result = toolset
+        ? await toolset.call(call.name, call.input)
+        : { content: [{ type: "text" as const, text: `Unknown tool ${call.name}.` }], isError: true };
+      emit({
+        type: "tool_result",
+        agent,
+        id: call.id,
+        tool: call.name,
+        isError: result.isError,
+        text: result.content.flatMap((c) => (c.type === "text" ? [c.text] : [])).join("\n").slice(0, 2000),
+        images: result.content.filter((c) => c.type === "image").length,
+      });
+      results.push({ type: "tool_result", tool_use_id: call.id, content: result.content, is_error: result.isError });
+    }
+    messages.push({ role: "user", content: results });
+  }
+
+  return done("max_turns", opts.maxTurns);
+
+  function done(reason: StopReason, turns: number): AgentResult {
+    emit({ type: "done", agent, reason, turns, total });
+    return { reason, turns, finalText, usage: total };
+  }
+}
+
+function toolOwners(toolsets: McpToolset[]) {
+  const owner = new Map<string, McpToolset>();
+  for (const set of toolsets) {
+    for (const tool of set.tools) {
+      const other = owner.get(tool.name);
+      if (other) throw new Error(`Tool ${tool.name} is offered by both ${other.name} and ${set.name}.`);
+      owner.set(tool.name, set);
+    }
+  }
+  return owner;
+}
