@@ -14,7 +14,7 @@ import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { QueueEvent } from "./queue.ts";
-import { orchestrateRun } from "./run.ts";
+import { orchestrateRun, RunFailedError } from "./run.ts";
 
 const { values } = parseArgs({
   options: {
@@ -66,6 +66,7 @@ const run = await orchestrateRun(
   { testers: Number(values.testers), maxAttempts: Number(values.attempts), onEvent: logQueue },
 ).catch((err: unknown) => {
   console.error(`Ajo epäonnistui: ${err instanceof Error ? err.message : err}`);
+  if (err instanceof RunFailedError) console.error(`Hinta yhteensä: ${usd(err.costUsd)}`);
   process.exit(1);
 });
 
@@ -75,7 +76,8 @@ store.close();
 console.log(`\n=== ${findings.length} löydöstä ===`);
 for (const f of findings) console.log(`- [${f.severity}] ${f.title} (${f.agentId}) ${f.url}`);
 for (const d of run.dead) console.log(`✗ ${d.jobId} epäonnistui ${d.attempts} kertaa: ${d.error}`);
-console.log(`\nHinta yhteensä: ${usd(run.costUsd)} · tiedostot: ${outputDir}`);
+const failedPart = run.failedCostUsd ? ` (josta kaatuneet yritykset ${usd(run.failedCostUsd)})` : "";
+console.log(`\nHinta yhteensä: ${usd(run.costUsd)}${failedPart} · tiedostot: ${outputDir}`);
 
 function logQueue(e: QueueEvent) {
   if (e.type === "job_failed") {

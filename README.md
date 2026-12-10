@@ -67,6 +67,8 @@ Silmukka on kirjoitettu itse (ei SDK:n tool runneria), jotta jokaisesta työkalu
 * **Uudelleenyritykset:** kaatunut agentti (esim. selain tai MCP-palvelin kaatui) yritetään uudelleen kasvavalla viiveellä (1 s, 2 s, 4 s …), enintään `--attempts` kertaa.
 * **Dead letter queue:** jos testaaja kaatuu joka yrityksellä, se kirjataan epäonnistuneeksi ja muut jatkavat. Jos suunnittelija ei saa tallennettua testisuunnitelmaa, koko ajo epäonnistuu, koska testattavaa ei ole.
 
+Ajon hintaan lasketaan jokainen yritys, myös kaatuneet: kaatuessaankin agentti kertoo, mitä sen jo tehdyt kierrokset maksoivat. Loppuyhteenveto näyttää erikseen, paljonko kaatuneet yritykset maksoivat.
+
 Jono on toistaiseksi muistissa, koska yksi ajo elää yhdessä prosessissa. Jokaisesta jonon vaiheesta syntyy tapahtuma, jonka hallintapaneeli voi myöhemmin näyttää.
 
 Kokeile (maksaa API-kutsuja):

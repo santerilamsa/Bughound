@@ -1,4 +1,4 @@
-import type { AgentResult } from "@bughound/agents";
+import { AgentFailedError, type AgentResult } from "@bughound/agents";
 import type { TestArea } from "@bughound/findings-mcp";
 import { createQueue, DeadLetterError, exponentialBackoff, type DeadLetter, type QueueEvent } from "./queue.ts";
 
@@ -25,8 +25,21 @@ export interface RunSummary {
   testers: { agentId: string; areaId: string; result: AgentResult }[];
   /** Testers that failed every attempt. */
   dead: DeadLetter[];
-  /** Cost of the agents that finished. Failed attempts are not included yet. */
+  /** Everything the run cost, failed attempts included. */
   costUsd: number;
+  /** The part of costUsd spent on attempts that failed. */
+  failedCostUsd: number;
+}
+
+/** The planner failed every attempt; carries what the run cost until then. */
+export class RunFailedError extends Error {
+  readonly costUsd: number;
+
+  constructor(message: string, costUsd: number) {
+    super(message);
+    this.name = "RunFailedError";
+    this.costUsd = costUsd;
+  }
 }
 
 /**
@@ -43,21 +56,47 @@ export async function orchestrateRun(roles: Roles, opts: OrchestrateOptions): Pr
     ...(opts.onEvent ? { onEvent: opts.onEvent } : {}),
   });
 
+  // Every attempt is paid for, also the ones that fail: cost is an eval metric.
+  let costUsd = 0;
+  let failedCostUsd = 0;
+  const failed = (spent: number) => {
+    costUsd += spent;
+    failedCostUsd += spent;
+  };
+  /** Runs one agent attempt and books its cost, whether it succeeds or crashes. */
+  async function paid<T extends { usage: AgentResult["usage"] }>(attempt: () => Promise<T>): Promise<T> {
+    try {
+      const result = await attempt();
+      costUsd += result.usage.costUsd;
+      return result;
+    } catch (err) {
+      if (err instanceof AgentFailedError) failed(err.usage.costUsd);
+      throw err;
+    }
+  }
+
   const { result: planner, areas } = await queue
     .add("planner", async () => {
-      const planned = await roles.plan();
-      // Without a plan there is nothing to test: worth another attempt.
-      if (!planned.areas?.length) throw new Error(`The planner saved no test plan (${planned.result.reason}).`);
+      const planned = await roles.plan().catch((err: unknown) => {
+        if (err instanceof AgentFailedError) failed(err.usage.costUsd);
+        throw err;
+      });
+      // Without a plan there is nothing to test: worth another attempt, but this one was paid for.
+      if (!planned.areas?.length) {
+        failed(planned.result.usage.costUsd);
+        throw new Error(`The planner saved no test plan (${planned.result.reason}).`);
+      }
+      costUsd += planned.result.usage.costUsd;
       return { result: planned.result, areas: planned.areas };
     })
     .catch((err: unknown) => {
-      throw err instanceof DeadLetterError ? new Error(err.letter.error) : err;
+      throw err instanceof DeadLetterError ? new RunFailedError(err.letter.error, costUsd) : err;
     });
 
   const settled = await Promise.allSettled(
     areas.map(async (area) => {
       const agentId = `tester-${area.id}`;
-      const result = await queue.add(agentId, () => roles.test(agentId, area.id));
+      const result = await queue.add(agentId, () => paid(() => roles.test(agentId, area.id)));
       return { agentId, areaId: area.id, result };
     }),
   );
@@ -65,11 +104,5 @@ export async function orchestrateRun(roles: Roles, opts: OrchestrateOptions): Pr
   const other = settled.find((s) => s.status === "rejected" && !(s.reason instanceof DeadLetterError));
   if (other) throw (other as PromiseRejectedResult).reason;
 
-  return {
-    areas: areas.map((a) => a.id),
-    planner,
-    testers,
-    dead: queue.deadLetters(),
-    costUsd: [planner, ...testers.map((t) => t.result)].reduce((sum, r) => sum + r.usage.costUsd, 0),
-  };
+  return { areas: areas.map((a) => a.id), planner, testers, dead: queue.deadLetters(), costUsd, failedCostUsd };
 }

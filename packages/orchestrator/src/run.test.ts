@@ -1,8 +1,8 @@
-import type { AgentResult } from "@bughound/agents";
+import { AgentFailedError, type AgentResult } from "@bughound/agents";
 import type { TestArea } from "@bughound/findings-mcp";
 import { expect, test } from "vitest";
 import type { QueueEvent } from "./queue.ts";
-import { orchestrateRun, type Roles } from "./run.ts";
+import { orchestrateRun, RunFailedError, type Roles } from "./run.ts";
 
 const area = (id: string): TestArea => ({ id, title: id, goal: "", startUrl: "/" });
 
@@ -46,8 +46,41 @@ test("a planner that saves no plan is retried, then the run fails", async () => 
       return { result: result(1), areas: undefined };
     },
   });
-  await expect(orchestrateRun(roles, fast)).rejects.toThrow(/test plan/);
+  const failure = await orchestrateRun(roles, fast).catch((e: unknown) => e);
+  expect(failure).toBeInstanceOf(RunFailedError);
+  expect((failure as RunFailedError).message).toMatch(/test plan/);
+  expect((failure as RunFailedError).costUsd).toBe(2);
   expect(attempts).toBe(2);
+});
+
+test("failed attempts count towards the cost of the run", async () => {
+  let cartAttempts = 0;
+  const roles = fakeRoles([area("cart")], {
+    test: async () => {
+      cartAttempts++;
+      // First attempt spends $0.50 and crashes, the second succeeds for $2.
+      if (cartAttempts === 1) throw new AgentFailedError("tester-cart", new Error("api down"), 3, result(0.5).usage);
+      return result(2);
+    },
+  });
+  const run = await orchestrateRun(roles, fast);
+
+  expect(run.costUsd).toBe(1 + 0.5 + 2);
+  expect(run.failedCostUsd).toBe(0.5);
+});
+
+test("a planner attempt without a plan is paid for too", async () => {
+  let attempts = 0;
+  const roles = fakeRoles([area("cart")], {
+    plan: async () => {
+      attempts++;
+      return { result: result(1), areas: attempts === 1 ? undefined : [area("cart")] };
+    },
+  });
+  const run = await orchestrateRun(roles, fast);
+
+  expect(run.costUsd).toBe(1 + 1 + 2);
+  expect(run.failedCostUsd).toBe(1);
 });
 
 test("a crashing tester is retried; one that keeps crashing goes to the dead letters", async () => {

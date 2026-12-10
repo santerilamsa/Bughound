@@ -3,7 +3,7 @@ import { createFindingsServer, openStore, type Store } from "@bughound/findings-
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { usageOf } from "./cost.ts";
-import { runAgent, type AgentEvent, type CreateMessage } from "./loop.ts";
+import { AgentFailedError, runAgent, type AgentEvent, type CreateMessage } from "./loop.ts";
 import { connectToolset, toClaudeContent, type McpToolset } from "./mcp.ts";
 
 const MODEL = "claude-opus-5-5";
@@ -174,6 +174,20 @@ describe("runAgent", () => {
     // Per turn: 1000 × $4 + 100 × $20 + 2000 × $0.20 per million = $0.0064
     expect(result.usage.costUsd).toBeCloseTo(0.0128, 6);
     expect(result.usage.cacheReadTokens).toBe(4000);
+  });
+
+  test("a crash mid-run still reports what the finished turns cost", async () => {
+    const set = await findings(memoryStore());
+    // One scripted turn: the second API call throws, like a dropped connection.
+    const model = scripted([{ content: [{ type: "tool_use", id: "t", name: "list_findings", input: {} }] }]);
+    const failure = await runAgent(options([set], model.createMessage)).catch((e: unknown) => e);
+
+    expect(failure).toBeInstanceOf(AgentFailedError);
+    const err = failure as AgentFailedError;
+    expect(err.agent).toBe("tester-1");
+    expect(err.turns).toBe(1);
+    expect(err.usage.costUsd).toBeCloseTo(0.0064, 6);
+    expect(err.message).toMatch(/more times than scripted/);
   });
 
   test("refuses two toolsets that offer the same tool name", async () => {
