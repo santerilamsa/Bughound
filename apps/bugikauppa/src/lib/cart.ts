@@ -15,8 +15,13 @@ const discountCodes: Readonly<Record<string, number>> = {
   TERVE10: 10,
 };
 
+/** Trims and upper-cases a code, so " terve10" and "TERVE10" are the same. */
+export function normalizeCode(code: string): string {
+  return code.trim().toUpperCase();
+}
+
 export function discountPercent(code: string): number | undefined {
-  return discountCodes[code.trim().toUpperCase()];
+  return discountCodes[normalizeCode(code)];
 }
 
 function clamp(quantity: number, product: Product): number {
@@ -86,6 +91,12 @@ export function cartTotals(cart: Cart, discountCode?: string): CartTotals {
     shippingCents,
     totalCents: afterDiscount + shippingCents,
   };
+}
+
+/** How much more to buy for free shipping; 0 when shipping is already free or the cart is empty. */
+export function freeShippingRemainingCents(totals: CartTotals): number {
+  if (totals.shippingCents === 0) return 0;
+  return FREE_SHIPPING_FROM_CENTS - (totals.subtotalCents - totals.discountCents);
 }
 
 /**

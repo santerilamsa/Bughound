@@ -31,6 +31,7 @@ export function AddToCart({ product }: { product: Product }) {
         Määrä
         <input
           type="number"
+          aria-label="Määrä"
           min={1}
           max={Math.max(available, 1)}
           value={quantity}
