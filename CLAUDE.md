@@ -1,44 +1,47 @@
 # BugHound
 
-Multi-agent QA lab: a team of AI agents explores a web app, finds bugs and reports them. Portfolio project and basis for a thesis on MCP tool design and agent evaluation.
+Moniagenttinen QA-laboratorio: joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne. Pohja opinnäytetyölle MCP-työkalujen suunnittelusta ja agenttien arvioinnista.
 
-## Architecture
+## Arkkitehtuuri
 
-* `apps/bugikauppa` – Demo web shop under test. Every planted bug is behind a flag in `bugs.config.ts` (e.g. `BUG_DISCOUNT_STACKS`). With all flags off the app must be bug-free.
-* `apps/dashboard` – Web UI: start a run, watch agents live, view findings and eval scores.
-* `packages/orchestrator` – Splits a run into jobs and puts them on the task queue (workers, retries, dead letter queue).
-* `packages/agents` – Planner (writes test plan), Testers (run in parallel via Playwright MCP), Reporter (deduplicates and summarizes).
-* `packages/findings-mcp` – Our own MCP server. Tools: `create_finding`, `list_findings`, `get_test_plan`, `save_test_plan`.
-* `evals/` – Eval runner: turns bug flags on, runs BugHound, compares findings to the ground truth, outputs recall, precision and cost.
+* `apps/bugikauppa` – Testattava demokauppa. Jokainen istutettu bugi on lipun takana tiedostossa `bugs.config.ts` (esim. `BUG_DISCOUNT_STACKS`). Kun kaikki liput ovat pois päältä, sovelluksen on oltava täysin virheetön.
+* `apps/dashboard` – Hallintapaneeli: ajon käynnistys, agenttien seuraaminen livenä, löydökset ja eval-tulokset.
+* `packages/orchestrator` – Pilkkoo ajon töiksi ja laittaa ne tehtäväjonoon (workerit, uudelleenyritykset, dead letter queue).
+* `packages/agents` – Suunnittelija (kirjoittaa testisuunnitelman), Testaajat (ajetaan rinnakkain Playwright MCP:n kautta), Raportoija (poistaa päällekkäisyydet ja tiivistää).
+* `packages/findings-mcp` – Oma MCP-palvelin. Työkalut: `create_finding`, `list_findings`, `get_test_plan`, `save_test_plan`.
+* `evals/` – Eval-ajuri: kytkee bugiliput päälle, ajaa BugHoundin, vertaa löydöksiä oikeisiin vastauksiin ja laskee recallin, precisionin ja kustannuksen.
 
-## Stack
+## Tekniikat
 
-TypeScript monorepo (pnpm workspaces). Next.js for both apps. SQLite (via Drizzle) locally. Agents use the Claude API + MCP TypeScript SDK. Tests with Vitest and Playwright.
+TypeScript-monorepo (pnpm workspaces). Next.js molemmissa sovelluksissa. Paikallisesti SQLite (Drizzlen kautta). Agentit käyttävät Claude API:a ja MCP TypeScript SDK:ta. Testit Vitestillä ja Playwrightilla.
 
-## Frontends
+## Frontendit
 
-* **Bugikauppa** is an ordinary small web shop: keep it simple (plain CSS, no UI library).
-* **Dashboard** is what the demo shows, so put the effort there. Stack: Next.js App Router + TypeScript, Tailwind CSS + shadcn/ui, Recharts for eval charts.
-* Dashboard views (4):
-  1. **Runs** – list of past runs (date, findings, cost) and a "New run" button.
-  2. **New run** – choose target URL, enabled bug flags and number of agents.
-  3. **Live run** – the most important demo view: each agent's tool calls on a real-time timeline, findings appearing as cards, with Playwright screenshots. Source of the README demo GIF.
-  4. **Evals** – recall, precision and cost per run as charts, to see whether a change improved results.
-* Live updates: the orchestrator sends events ("agent clicked", "finding saved") as Server-Sent Events; the frontend listens. SSE, not WebSockets – data only flows server → browser.
-* Build the dashboard only once agents work (step 7), so the real data is known. Start with the Live run view on mock data, then wire it to the real SSE stream.
-* Use Playwright MCP to screenshot the dashboard and fix its layout.
+* **Bugikauppa** on tavallinen pieni verkkokauppa: pidä se yksinkertaisena (pelkkä CSS, ei UI-kirjastoa). Semanttinen HTML ja selkeät saavutettavat nimet, koska agentit lukevat sivua saavutettavuuspuun kautta. Ulkoasun viimeistely tehdään vasta, kun toiminnot ja e2e-testit ovat valmiit.
+* **Hallintapaneeli** näkyy demossa, joten panosta siihen. Tekniikat: Next.js App Router + TypeScript, Tailwind CSS + shadcn/ui, Recharts eval-kaavioihin.
+* Hallintapaneelin näkymät (4):
+  1. **Ajot** – lista aiemmista ajoista (päivämäärä, löydökset, hinta) ja nappi "Uusi ajo".
+  2. **Uusi ajo** – valitaan testattava osoite, päällä olevat bugiliput ja agenttien määrä.
+  3. **Live-ajo** – demon tärkein näkymä: jokaisen agentin työkalukutsut aikajanana reaaliajassa, löydökset ilmestyvät kortteina, mukana Playwrightin kuvakaappaukset. README:n demo-GIF otetaan tästä.
+  4. **Evalit** – recall, precision ja kustannus ajoittain kaavioina, jotta näkee, paransiko muutos tuloksia.
+* Live-päivitys: orkestroija lähettää tapahtumat ("agentti klikkasi", "löydös tallennettu") Server-Sent Eventseinä ja frontend kuuntelee niitä. SSE eikä WebSocket, koska data kulkee vain palvelimelta selaimeen.
+* Hallintapaneeli tehdään vasta, kun agentit toimivat (vaihe 7), jotta tiedetään, mitä dataa oikeasti näytetään. Aloitetaan Live-ajo-näkymästä mock-datalla ja kytketään se sitten oikeaan SSE-virtaan.
+* Käytä Playwright MCP:tä hallintapaneelin kuvakaappauksiin ja ulkoasun korjaamiseen.
 
-## Rules
+## Säännöt
 
-* Build in small steps; each step ends with passing tests and a commit.
-* Agents may only touch the app under test through MCP tools – never direct DB access.
-* Tool descriptions in `findings-mcp` are part of the research: keep them in one file and version changes.
-* Never commit secrets. API keys live in `.env` (gitignored); `.env.example` lists the names.
-* Bugs must never leak into agent prompts or tool descriptions (that would spoil the evals).
-* Write README sections as features land, so the repo is always presentable.
+* Rakenna pienissä askelissa; jokainen askel päättyy läpi meneviin testeihin ja committiin.
+* Jokainen feature ja fix omaan haaraansa (`feat/…`, `fix/…`, `docs/…`, `ci/…`) ja PR:llä mainiin. CI:n pitää mennä läpi ennen mergeä.
+* Agentit saavat koskea testattavaan sovellukseen vain MCP-työkalujen kautta – ei koskaan suoraa tietokantayhteyttä.
+* `findings-mcp`:n työkalukuvaukset ovat osa tutkimusta: pidä ne yhdessä tiedostossa ja versioi muutokset.
+* Älä koskaan commitoi salaisuuksia. API-avaimet ovat tiedostossa `.env` (gitignoroitu); `.env.example` listaa nimet.
+* Bugit eivät saa koskaan vuotaa agenttien prompteihin tai työkalukuvauksiin (se pilaisi evalit).
+* Kirjoita README-osiot sitä mukaa kuin ominaisuuksia valmistuu, jotta repo on aina esittelykunnossa.
+* Kieli: dokumentaatio (README, CLAUDE.md) ja käyttöliittymän tekstit suomeksi; koodi ja koodikommentit englanniksi.
 
-## Commands
+## Komennot
 
-* `pnpm dev` – run everything locally
-* `pnpm test` – unit and integration tests
-* `pnpm eval` – full eval run against Bugikauppa
+* `pnpm dev` – käynnistää kaiken paikallisesti
+* `pnpm test` – yksikkö- ja integraatiotestit
+* `pnpm typecheck` – tyyppitarkistus kaikille paketeille
+* `pnpm eval` – täysi eval-ajo Bugikauppaa vastaan
