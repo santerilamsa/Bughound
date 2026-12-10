@@ -4,7 +4,7 @@
 
 Joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne – ja evalit mittaavat, kuinka hyvin ne siinä onnistuvat.
 
-> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä; MCP-palvelin, agentit ja evalit ovat seuraavaksi vuorossa.
+> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin on valmis; agentit ja evalit ovat seuraavaksi vuorossa.
 
 <!-- Demo: lisää GIF heti, kun agentti löytää ensimmäisen bugin (vaihe 4). Tärkein osio. -->
 
@@ -24,6 +24,19 @@ flowchart LR
 ```
 
 Suunnittelija kirjoittaa testisuunnitelman, testaajat tutkivat kauppaa rinnakkain selaimella ja raportoija yhdistää päällekkäiset löydökset. Agentit käsittelevät testattavaa sovellusta vain MCP-työkalujen kautta.
+
+## Löydösten MCP-palvelin
+
+`packages/findings-mcp` on agenttien yhteinen muisti: suunnittelija tallentaa testisuunnitelman, testaajat hakevat oman alueensa ja raportoivat bugit.
+
+| Työkalu | Mitä tekee |
+| --- | --- |
+| `save_test_plan` | Tallentaa ajon testisuunnitelman alueineen |
+| `get_test_plan` | Hakee koko suunnitelman tai yhden alueen |
+| `create_finding` | Tallentaa bugin: vakavuus, osoite, toistovaiheet, odotettu ja todellinen tulos |
+| `list_findings` | Listaa ajon löydökset, jotta samaa bugia ei raportoida kahdesti |
+
+Orkestroija käynnistää jokaiselle agentille oman palvelinprosessin (stdio) ja antaa ajon ja agentin tunnisteen ympäristömuuttujina, joten agentti ei voi kirjoittaa toisen ajon tietoihin. Prosessit jakavat saman SQLite-tiedoston. Työkalukuvaukset ovat yhdessä tiedostossa (`src/descriptions.ts`) ja versioitu: jokainen löydös tallentaa, millä kuvausversiolla se tehtiin, jotta evaleissa voi verrata versioita.
 
 ## Tekniikat
 
