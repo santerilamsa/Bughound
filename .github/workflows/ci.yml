@@ -30,7 +30,12 @@ jobs:
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The official image already has the browsers and their system libraries,
+    # so the slow `playwright install --with-deps` (apt-get) step is not needed.
+    # Keep the tag equal to the @playwright/test version in pnpm-lock.yaml.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -39,7 +44,14 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @bughound/bugikauppa exec playwright install --with-deps chromium
+      # Fail with a clear message if the image and the installed Playwright drift apart.
+      - name: Check Playwright version matches the image
+        run: |
+          installed=$(pnpm --filter @bughound/bugikauppa exec playwright --version | awk '{print $2}')
+          if [ "$installed" != "1.65.2" ]; then
+            echo "::error::@playwright/test is $installed but the container image is v1.65.2. Update the image tag in ci.yml."
+            exit 1
+          fi
       # Playwright builds the shop and starts it on port 3100 (see playwright.config.ts)
       - run: pnpm e2e
       - uses: actions/upload-artifact@v7
