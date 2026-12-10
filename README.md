@@ -1,8 +1,10 @@
 # BugHound
 
+[![CI](https://github.com/santerilamsa/Bughound/actions/workflows/ci.yml/badge.svg)](https://github.com/santerilamsa/Bughound/actions/workflows/ci.yml)
+
 Joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne – ja evalit mittaavat, kuinka hyvin ne siinä onnistuvat.
 
-> **Tila:** varhainen kehitysvaihe. Monorepon runko toimii; demokauppa, MCP-palvelin, agentit ja evalit ovat seuraavaksi vuorossa.
+> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä; MCP-palvelin, agentit ja evalit ovat seuraavaksi vuorossa.
 
 <!-- Demo: lisää GIF heti, kun agentti löytää ensimmäisen bugin (vaihe 4). Tärkein osio. -->
 
@@ -36,7 +38,8 @@ git clone https://github.com/santerilamsa/Bughound.git
 cd Bughound
 pnpm install
 pnpm dev    # kauppa: http://localhost:3000, hallintapaneeli: http://localhost:3001
-pnpm test
+pnpm test   # yksikkötestit (Vitest)
+pnpm e2e    # selaintestit (Playwright); ensimmäisellä kerralla: pnpm --filter @bughound/bugikauppa exec playwright install chromium
 ```
 
 <!-- Suunnittelupäätökset: 3–4 kohtaa, kun on jotain opittavaa (miksi oma MCP-palvelin, miten työkalukuvaukset vaikuttivat tuloksiin). -->

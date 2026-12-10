@@ -9,6 +9,7 @@
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
+    "e2e": "pnpm --filter @bughound/bugikauppa e2e",
     "eval": "pnpm --filter @bughound/evals eval"
   },
   "devDependencies": {
