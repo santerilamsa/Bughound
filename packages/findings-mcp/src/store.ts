@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { and, asc, eq, like } from "drizzle-orm";
+import { and, asc, desc, eq, like } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { createTablesSql, findings, testPlans, type Finding, type Severity, type TestArea, type TestPlan } from "./schema.ts";
 
@@ -60,6 +60,11 @@ export function openStore(path: string, now: () => Date = () => new Date()) {
         .where(and(eq(findings.runId, runId), filter.url ? like(findings.url, `%${escapeLike(filter.url)}%`) : undefined))
         .orderBy(asc(findings.id))
         .all();
+    },
+
+    /** The run that reported a finding most recently, if any. */
+    latestRunId(): string | undefined {
+      return db.select({ runId: findings.runId }).from(findings).orderBy(desc(findings.id)).limit(1).get()?.runId;
     },
 
     saveTestPlan(ctx: Context, plan: NewTestPlan): TestPlan {

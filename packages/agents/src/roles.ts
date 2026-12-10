@@ -25,20 +25,27 @@ export interface RunConfig {
 
 const require = createRequire(import.meta.url);
 
+/** How to start an MCP server: also written into the Claude Code demo's .mcp.json. */
+export interface ServerCommand {
+  command: string;
+  args: string[];
+  env?: Record<string, string>;
+}
+
 /** The findings server for one agent; run and agent ids are fixed here, not by the agent. */
-export function findingsToolset(cfg: Pick<RunConfig, "runId" | "db">, agentId: string) {
+export function findingsServer(cfg: Pick<RunConfig, "runId" | "db">, agentId: string): ServerCommand {
   const main = join(dirname(fileURLToPath(import.meta.resolve("@bughound/findings-mcp"))), "main.ts");
-  return spawnToolset("findings", {
+  return {
     command: process.execPath,
     args: [main],
     env: { BUGHOUND_DB: cfg.db, BUGHOUND_RUN_ID: cfg.runId, BUGHOUND_AGENT_ID: agentId },
-  });
+  };
 }
 
 /** A fresh, isolated browser for one agent, so testers never share cookies or carts. */
-export function browserToolset(cfg: Pick<RunConfig, "outputDir" | "headless">, agentId: string) {
+export function browserServer(cfg: Pick<RunConfig, "outputDir" | "headless">, agentId: string): ServerCommand {
   const cli = join(dirname(require.resolve("@playwright/mcp/package.json")), "cli.js");
-  return spawnToolset("browser", {
+  return {
     command: process.execPath,
     args: [
       cli,
@@ -48,7 +55,15 @@ export function browserToolset(cfg: Pick<RunConfig, "outputDir" | "headless">, a
       `--output-dir=${join(cfg.outputDir, agentId)}`,
       ...(cfg.headless ? ["--headless"] : []),
     ],
-  });
+  };
+}
+
+export function findingsToolset(cfg: Pick<RunConfig, "runId" | "db">, agentId: string) {
+  return spawnToolset("findings", findingsServer(cfg, agentId));
+}
+
+export function browserToolset(cfg: Pick<RunConfig, "outputDir" | "headless">, agentId: string) {
+  return spawnToolset("browser", browserServer(cfg, agentId));
 }
 
 export function claudeCreateMessage(): CreateMessage {

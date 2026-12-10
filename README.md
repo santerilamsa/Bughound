@@ -27,11 +27,13 @@ Suunnittelija kirjoittaa testisuunnitelman, testaajat tutkivat kauppaa rinnakkai
 
 ## Istutetut bugit
 
-Bugikauppaan on istutettu kahdeksan bugia, jotka ovat eritasoisia (helppo, keskitaso, vaikea) ja jakautuvat hakuun, tuotesivulle, ostoskoriin, kassalle ja tilaukseen. Jokainen on oman lippunsa takana tiedostossa [`bugs.config.ts`](apps/bugikauppa/src/bugs.config.ts), ja kaikki ovat oletuksena pois päältä. Lippu kytketään päälle ympäristömuuttujalla:
+Bugikauppaan on istutettu kahdeksan bugia, jotka ovat eritasoisia (helppo, keskitaso, vaikea) ja jakautuvat hakuun, tuotesivulle, ostoskoriin, kassalle ja tilaukseen. Jokainen on oman lippunsa takana tiedostossa [`bugs.config.ts`](apps/bugikauppa/src/bugs.config.ts), ja kaikki ovat oletuksena pois päältä.
 
 ```sh
-NEXT_PUBLIC_BUG_DISCOUNT_STACKS=1 pnpm dev
+pnpm dev:bugit    # kauppa kaikki bugit päällä: http://localhost:3000
 ```
+
+Yksittäisen bugin saa päälle tiedostolla `apps/bugikauppa/.env.local` (esim. `NEXT_PUBLIC_BUG_DISCOUNT_STACKS=1`) ja käynnistämällä `pnpm dev` uudelleen.
 
 E2E-testit ajetaan kahta buildia vastaan: puhdas kauppa (kaikki testit menevät läpi) ja kauppa, jossa kaikki bugit ovat päällä (jokainen bugi todistetusti näkyy selaimessa). Liput korvautuvat buildissa vakioilla, joten lippujen nimet eivät päädy selaimelle eikä agentti voi lukea niitä sivun koodista. Evalien vastausavain on tiedostossa `evals/src/bugs.ts`, eikä sitä koskaan anneta agenteille.
 
@@ -64,6 +66,19 @@ ant auth login        # tai ANTHROPIC_API_KEY tiedostoon .env
 pnpm dev              # kauppa portissa 3000
 pnpm agents --url http://localhost:3000 --testers 2
 ```
+
+### Ilmainen demo Claude Codella
+
+Ilman API-maksuja agenttina voi käyttää Claude Codea omalla Claude-tilauksella. Se saa samat työkalut kuin BugHoundin testaajat: oman findings-palvelimen ja Playwright MCP:n selaimen.
+
+```sh
+pnpm dev:bugit    # kauppa bugit päällä
+pnpm demo         # luo kansion ../bughound-demo ja uuden ajon
+```
+
+Avaa kansio `../bughound-demo` Claude Codessa (työpöytäsovellus tai `claude` terminaalissa), hyväksy MCP-palvelimet ja kirjoita "Aloita testaus". Selainikkunasta näkee, mitä testaaja tekee. Löydökset näkee komennolla `pnpm findings`.
+
+Demokansio on tarkoituksella repon ulkopuolella: Claude Code lukee kaikki yläkansioiden CLAUDE.md-tiedostot, ja repon dokumentaatio kertoo bugeista. Kansion asetukset estävät myös tiedostojen lukemisen ja komentorivin, joten testaaja näkee kaupan vain selaimen kautta. Tämä on demo, ei eval: oikeat mittaukset tehdään `pnpm agents`-ajoilla, joissa malli, prompti ja kustannus ovat hallinnassa.
 
 ## Tekniikat
 

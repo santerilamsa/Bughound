@@ -7,10 +7,13 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:bugit": "pnpm --filter @bughound/bugikauppa dev:bugit",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
     "e2e": "pnpm --filter @bughound/bugikauppa e2e",
     "agents": "pnpm --filter @bughound/agents agents",
+    "demo": "pnpm --filter @bughound/agents demo",
+    "findings": "pnpm --filter @bughound/agents findings",
     "eval": "pnpm --filter @bughound/evals eval"
   },
   "devDependencies": {
