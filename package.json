@@ -11,7 +11,7 @@
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
     "e2e": "pnpm --filter @bughound/bugikauppa e2e",
-    "agents": "pnpm --filter @bughound/agents agents",
+    "agents": "pnpm --filter @bughound/orchestrator agents",
     "demo": "pnpm --filter @bughound/agents demo",
     "findings": "pnpm --filter @bughound/agents findings",
     "eval": "pnpm --filter @bughound/evals eval"

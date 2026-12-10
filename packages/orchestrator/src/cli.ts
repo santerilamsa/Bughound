@@ -1,24 +1,26 @@
 /**
  * Runs one BugHound test run from the command line: the planner makes a test
- * plan, then testers explore its areas in parallel. Until the orchestrator
- * exists (step 3) this is the way to try the agents.
+ * plan, then every area of it becomes a tester job in the queue.
  *
  *   pnpm agents --url http://localhost:3000 --testers 2
  *
- * Costs real money: every turn is a Claude API call.
+ * --testers is how many testers run at the same time, not how many areas are
+ * tested: every area of the plan is. Costs real money: every turn is a Claude
+ * API call.
  */
+import { hasPrice, runPlanner, runTester, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
 import { openStore } from "@bughound/findings-mcp";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { hasPrice, type Usage } from "./cost.ts";
-import type { AgentEvent } from "./loop.ts";
-import { runPlanner, runTester, type RunConfig } from "./roles.ts";
+import type { QueueEvent } from "./queue.ts";
+import { orchestrateRun } from "./run.ts";
 
 const { values } = parseArgs({
   options: {
     url: { type: "string", default: "http://localhost:3000" },
-    testers: { type: "string", default: "1" },
+    testers: { type: "string", default: "2" },
+    attempts: { type: "string", default: "2" },
     "max-turns": { type: "string", default: "40" },
     model: { type: "string", default: process.env.BUGHOUND_MODEL ?? "claude-opus-5-5" },
     effort: { type: "string", default: "high" },
@@ -29,7 +31,7 @@ const { values } = parseArgs({
 const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
 const effort = efforts.find((e) => e === values.effort);
 if (!effort) throw new Error(`--effort must be one of ${efforts.join(", ")}`);
-if (!hasPrice(values.model)) throw new Error(`Unknown model ${values.model}: add its price to src/cost.ts.`);
+if (!hasPrice(values.model)) throw new Error(`Unknown model ${values.model}: add its price to packages/agents/src/cost.ts.`);
 
 const runId = `run-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 const dataDir = resolve(import.meta.dirname, "..", "..", "..", "data");
@@ -45,33 +47,45 @@ const cfg: RunConfig = {
   maxTurns: Number(values["max-turns"]),
   outputDir,
   headless: !values.headed,
-  onEvent: log,
+  onEvent: logAgent,
 };
 
 console.log(`Ajo ${runId} · ${cfg.model} (${effort}) · ${cfg.url}`);
 
-const planner = await runPlanner(cfg);
 const store = openStore(cfg.db);
-const plan = store.getTestPlan(runId);
-if (!plan) {
-  console.error(`Suunnittelija ei tallentanut testisuunnitelmaa (${planner.reason}).`);
+const run = await orchestrateRun(
+  {
+    plan: async () => {
+      const result = await runPlanner(cfg);
+      const areas = store.getTestPlan(runId)?.areas;
+      if (areas) console.log(`\nTestisuunnitelma: ${areas.map((a) => a.id).join(", ")}\n`);
+      return { result, areas };
+    },
+    test: (agentId, areaId) => runTester(cfg, agentId, areaId),
+  },
+  { testers: Number(values.testers), maxAttempts: Number(values.attempts), onEvent: logQueue },
+).catch((err: unknown) => {
+  console.error(`Ajo epäonnistui: ${err instanceof Error ? err.message : err}`);
   process.exit(1);
-}
-
-const areas = plan.areas.slice(0, Number(values.testers));
-console.log(`\nTestisuunnitelma: ${plan.areas.map((a) => a.id).join(", ")}. Testataan: ${areas.map((a) => a.id).join(", ")}\n`);
-
-const testers = await Promise.all(areas.map((area, i) => runTester(cfg, `tester-${i + 1}`, area.id)));
+});
 
 const findings = store.listFindings(runId);
 store.close();
-const total = [planner, ...testers].reduce((sum, r) => sum + r.usage.costUsd, 0);
 
 console.log(`\n=== ${findings.length} löydöstä ===`);
 for (const f of findings) console.log(`- [${f.severity}] ${f.title} (${f.agentId}) ${f.url}`);
-console.log(`\nHinta yhteensä: ${usd(total)} · tiedostot: ${outputDir}`);
+for (const d of run.dead) console.log(`✗ ${d.jobId} epäonnistui ${d.attempts} kertaa: ${d.error}`);
+console.log(`\nHinta yhteensä: ${usd(run.costUsd)} · tiedostot: ${outputDir}`);
 
-function log(e: AgentEvent) {
+function logQueue(e: QueueEvent) {
+  if (e.type === "job_failed") {
+    console.log(`${e.jobId.padEnd(9)} ✗ yritys ${e.attempt} kaatui: ${e.error}${e.willRetry ? " · yritetään uudelleen" : ""}`);
+  } else if (e.type === "job_started" && e.attempt > 1) {
+    console.log(`${e.jobId.padEnd(9)} ↻ yritys ${e.attempt}`);
+  }
+}
+
+function logAgent(e: AgentEvent) {
   const who = e.agent.padEnd(9);
   switch (e.type) {
     case "tool_call":

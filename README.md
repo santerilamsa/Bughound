@@ -4,7 +4,7 @@
 
 Joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne – ja evalit mittaavat, kuinka hyvin ne siinä onnistuvat.
 
-> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin, agenttien runko (suunnittelija ja testaajat) ja kahdeksan istutettua bugia ovat valmiit; orkestroija ja evalit ovat seuraavaksi vuorossa.
+> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin, agenttien runko (suunnittelija ja testaajat) kahdeksan istutettua bugia ja orkestroijan tehtäväjono ovat valmiit; evalit ovat seuraavaksi vuorossa.
 
 <!-- Demo: lisää GIF heti, kun agentti löytää ensimmäisen bugin (vaihe 4). Tärkein osio. -->
 
@@ -59,11 +59,21 @@ Orkestroija käynnistää jokaiselle agentille oman palvelinprosessin (stdio) ja
 
 Silmukka on kirjoitettu itse (ei SDK:n tool runneria), jotta jokaisesta työkalukutsusta syntyy tapahtuma hallintapaneelin aikajanalle. Kustannus lasketaan joka kierrokselta, ja keskustelu välimuistitetaan (prompt caching), joten pitkässä ajossa maksetaan täysi hinta vain uusista tokeneista.
 
+## Orkestroija
+
+`packages/orchestrator` pilkkoo ajon töiksi: ensin suunnittelija, sitten yksi testaajatyö jokaista testisuunnitelman aluetta kohden. Työt kulkevat tehtäväjonon kautta:
+
+* **Workerit:** `--testers` kertoo, montako testaajaa ajetaan yhtä aikaa. Kaikki alueet testataan, ja loput odottavat jonossa vuoroaan.
+* **Uudelleenyritykset:** kaatunut agentti (esim. selain tai MCP-palvelin kaatui) yritetään uudelleen kasvavalla viiveellä (1 s, 2 s, 4 s …), enintään `--attempts` kertaa.
+* **Dead letter queue:** jos testaaja kaatuu joka yrityksellä, se kirjataan epäonnistuneeksi ja muut jatkavat. Jos suunnittelija ei saa tallennettua testisuunnitelmaa, koko ajo epäonnistuu, koska testattavaa ei ole.
+
+Jono on toistaiseksi muistissa, koska yksi ajo elää yhdessä prosessissa. Jokaisesta jonon vaiheesta syntyy tapahtuma, jonka hallintapaneeli voi myöhemmin näyttää.
+
 Kokeile (maksaa API-kutsuja):
 
 ```sh
 ant auth login        # tai ANTHROPIC_API_KEY tiedostoon .env
-pnpm dev              # kauppa portissa 3000
+pnpm dev:bugit        # kauppa bugit päällä portissa 3000
 pnpm agents --url http://localhost:3000 --testers 2
 ```
 

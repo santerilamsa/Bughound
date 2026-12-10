@@ -5,6 +5,11 @@
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
+    "agents": "node --env-file-if-exists=../../.env src/cli.ts",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@bughound/agents": "workspace:*",
+    "@bughound/findings-mcp": "workspace:*"
   }
 }

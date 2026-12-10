@@ -275,7 +275,14 @@ importers:
         specifier: ^9.6.0
         version: 9.6.0
 
-  packages/orchestrator: {}
+  packages/orchestrator:
+    dependencies:
+      '@bughound/agents':
+        specifier: workspace:*
+        version: link:../agents
+      '@bughound/findings-mcp':
+        specifier: workspace:*
+        version: link:../findings-mcp
 
 packages:
 
