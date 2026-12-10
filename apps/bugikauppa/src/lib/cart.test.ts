@@ -4,6 +4,7 @@ import {
   cartTotals,
   discountPercent,
   itemCount,
+  parseCart,
   removeItem,
   setQuantity,
   SHIPPING_CENTS,
@@ -91,5 +92,39 @@ describe("cartTotals", () => {
 
   test("skips lines for unknown products", () => {
     expect(cartTotals([{ productId: "ei-ole", quantity: 2 }]).lines).toEqual([]);
+  });
+});
+
+describe("parseCart", () => {
+  test("reads a saved cart", () => {
+    const cart = addItem(addItem([], "kahvimuki", 2), "muistikirja");
+    expect(parseCart(JSON.stringify(cart))).toEqual(cart);
+  });
+
+  test.each([null, "", "not json", "{}", "42", "null"])("returns an empty cart for %j", (raw) => {
+    expect(parseCart(raw)).toEqual([]);
+  });
+
+  test("drops invalid lines and unknown products, clamps to stock", () => {
+    const raw = JSON.stringify([
+      { productId: "kahvimuki", quantity: 1 },
+      { productId: "ei-ole", quantity: 1 },
+      { productId: "muistikirja", quantity: "2" },
+      { productId: "teepannu", quantity: -3 },
+      null,
+      { productId: "poytalamppu", quantity: 50 },
+    ]);
+    expect(parseCart(raw)).toEqual([
+      { productId: "kahvimuki", quantity: 1 },
+      { productId: "poytalamppu", quantity: 3 },
+    ]);
+  });
+
+  test("merges duplicate lines", () => {
+    const raw = JSON.stringify([
+      { productId: "kahvimuki", quantity: 1 },
+      { productId: "kahvimuki", quantity: 2 },
+    ]);
+    expect(parseCart(raw)).toEqual([{ productId: "kahvimuki", quantity: 3 }]);
   });
 });

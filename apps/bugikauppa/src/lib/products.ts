@@ -13,6 +13,12 @@ export interface Product {
 
 export const categories: readonly Category[] = ["keittiö", "toimisto", "vapaa-aika"];
 
+export const categoryLabels: Readonly<Record<Category, string>> = {
+  keittiö: "Keittiö",
+  toimisto: "Toimisto",
+  "vapaa-aika": "Vapaa-aika",
+};
+
 export const products: readonly Product[] = [
   {
     id: "kahvimuki",
