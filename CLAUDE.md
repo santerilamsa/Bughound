@@ -42,6 +42,7 @@ TypeScript-monorepo (pnpm workspaces). Next.js molemmissa sovelluksissa. Paikall
 ## Komennot
 
 * `pnpm dev` – käynnistää kaiken paikallisesti
-* `pnpm test` – yksikkö- ja integraatiotestit
+* `pnpm test` – yksikkö- ja integraatiotestit (Vitest)
+* `pnpm e2e` – Bugikaupan selaintestit (Playwright, portti 3100)
 * `pnpm typecheck` – tyyppitarkistus kaikille paketeille
 * `pnpm eval` – täysi eval-ajo Bugikauppaa vastaan
