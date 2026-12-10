@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/AddToCart.tsx";
+import { ProductArt } from "@/components/ProductArt.tsx";
 import { categoryLabels, formatPrice, getProduct, products } from "@/lib/products.ts";
 
 type Props = { params: Promise<{ id: string }> };
@@ -21,16 +22,14 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <p>
+      <p className="back">
         <Link href="/tuotteet">← Takaisin tuotteisiin</Link>
       </p>
       <article className="product">
-        <div className="thumb" aria-hidden="true">
-          {product.name.charAt(0)}
-        </div>
-        <div>
+        <ProductArt product={product} className="art art-large" />
+        <div className="product-info">
+          <p className={`chip chip-${product.category}`}>{categoryLabels[product.category]}</p>
           <h1>{product.name}</h1>
-          <p className="muted">{categoryLabels[product.category]}</p>
           <p className="price">{formatPrice(product.priceCents)}</p>
           <p>{product.description}</p>
           {product.stock > 0 && <p className="muted">Varastossa {product.stock} kpl</p>}
