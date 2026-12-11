@@ -22,6 +22,7 @@ function fakeRoles(areas: TestArea[], overrides: Partial<Roles> = {}): Roles & {
       tested.push(`${agentId}:${areaId}`);
       return result(2);
     },
+    report: async () => undefined,
     ...overrides,
   };
 }
@@ -101,4 +102,36 @@ test("a crashing tester is retried; one that keeps crashing goes to the dead let
   expect(run.dead).toEqual([{ jobId: "tester-cart", attempts: 2, error: "browser crashed" }]);
   expect(run.costUsd).toBe(1 + 2);
   expect(events.filter((e) => e.type === "job_dead").map((e) => e.jobId)).toEqual(["tester-cart"]);
+});
+
+test("the reporter runs after the testers and its cost counts", async () => {
+  const order: string[] = [];
+  const roles = fakeRoles([area("cart")], {
+    test: async () => {
+      order.push("test");
+      return result(2);
+    },
+    report: async () => {
+      order.push("report");
+      return result(4);
+    },
+  });
+  const run = await orchestrateRun(roles, fast);
+
+  expect(order).toEqual(["test", "report"]);
+  expect(run.reporter).toEqual(result(4));
+  expect(run.costUsd).toBe(1 + 2 + 4);
+});
+
+test("a reporter that keeps crashing goes to the dead letters, not the whole run", async () => {
+  const roles = fakeRoles([area("cart")], {
+    report: async () => {
+      throw new Error("API down");
+    },
+  });
+  const run = await orchestrateRun(roles, fast);
+
+  expect(run.reporter).toBeUndefined();
+  expect(run.testers).toHaveLength(1);
+  expect(run.dead).toMatchObject([{ jobId: "reporter", attempts: 2 }]);
 });

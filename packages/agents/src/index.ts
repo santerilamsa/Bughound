@@ -9,6 +9,7 @@ export {
   findingsServer,
   findingsToolset,
   runPlanner,
+  runReporter,
   runTester,
   type RunConfig,
   type ServerCommand,

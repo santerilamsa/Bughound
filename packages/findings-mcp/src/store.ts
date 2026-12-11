@@ -1,7 +1,18 @@
 import Database from "better-sqlite3";
 import { and, asc, desc, eq, like } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { createTablesSql, findings, testPlans, type Finding, type Severity, type TestArea, type TestPlan } from "./schema.ts";
+import {
+  createTablesSql,
+  findings,
+  reports,
+  testPlans,
+  type Finding,
+  type Report,
+  type ReportedBug,
+  type Severity,
+  type TestArea,
+  type TestPlan,
+} from "./schema.ts";
 
 export interface NewFinding {
   title: string;
@@ -79,6 +90,21 @@ export function openStore(path: string, now: () => Date = () => new Date()) {
 
     getTestPlan(runId: string): TestPlan | undefined {
       return db.select().from(testPlans).where(eq(testPlans.runId, runId)).get();
+    },
+
+    saveReport(ctx: Context, report: { summary: string; bugs: ReportedBug[] }): Report {
+      const row = {
+        ...report,
+        runId: ctx.runId,
+        agentId: ctx.agentId,
+        descriptionsVersion: ctx.descriptionsVersion,
+        updatedAt: now().toISOString(),
+      };
+      return db.insert(reports).values(row).onConflictDoUpdate({ target: reports.runId, set: row }).returning().get();
+    },
+
+    getReport(runId: string): Report | undefined {
+      return db.select().from(reports).where(eq(reports.runId, runId)).get();
     },
 
     close() {

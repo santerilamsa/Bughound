@@ -7,6 +7,8 @@ export interface Roles {
   /** Runs the planner; `areas` is the saved test plan, undefined if none was saved. */
   plan(): Promise<{ result: AgentResult; areas: TestArea[] | undefined }>;
   test(agentId: string, areaId: string): Promise<AgentResult>;
+  /** Groups the findings into a report; undefined when there is nothing to report. */
+  report(): Promise<AgentResult | undefined>;
 }
 
 export interface OrchestrateOptions {
@@ -23,7 +25,9 @@ export interface RunSummary {
   areas: string[];
   planner: AgentResult;
   testers: { agentId: string; areaId: string; result: AgentResult }[];
-  /** Testers that failed every attempt. */
+  /** The reporter, unless there was nothing to report or it failed every attempt. */
+  reporter?: AgentResult;
+  /** Testers and reporter that failed every attempt. */
   dead: DeadLetter[];
   /** Everything the run cost, failed attempts included. */
   costUsd: number;
@@ -46,7 +50,7 @@ export class RunFailedError extends Error {
  * One BugHound run: the planner splits the application into areas, then every
  * area becomes its own tester job in the queue. A planner that fails every
  * attempt fails the whole run; a tester that does goes to the dead letters and
- * the others carry on.
+ * the others carry on. Last, the reporter groups what the testers found.
  */
 export async function orchestrateRun(roles: Roles, opts: OrchestrateOptions): Promise<RunSummary> {
   const queue = createQueue({
@@ -104,5 +108,28 @@ export async function orchestrateRun(roles: Roles, opts: OrchestrateOptions): Pr
   const other = settled.find((s) => s.status === "rejected" && !(s.reason instanceof DeadLetterError));
   if (other) throw (other as PromiseRejectedResult).reason;
 
-  return { areas: areas.map((a) => a.id), planner, testers, dead: queue.deadLetters(), costUsd, failedCostUsd };
+  // The findings are already saved, so a reporter that keeps failing does not fail the run.
+  const reporter = await queue
+    .add("reporter", async () => {
+      const result = await roles.report().catch((err: unknown) => {
+        if (err instanceof AgentFailedError) failed(err.usage.costUsd);
+        throw err;
+      });
+      costUsd += result?.usage.costUsd ?? 0;
+      return result;
+    })
+    .catch((err: unknown) => {
+      if (err instanceof DeadLetterError) return undefined;
+      throw err;
+    });
+
+  return {
+    areas: areas.map((a) => a.id),
+    planner,
+    testers,
+    ...(reporter ? { reporter } : {}),
+    dead: queue.deadLetters(),
+    costUsd,
+    failedCostUsd,
+  };
 }

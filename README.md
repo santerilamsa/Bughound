@@ -45,6 +45,7 @@ E2E-testit ajetaan kahta buildia vastaan: puhdas kauppa (kaikki testit menevät 
 | --- | --- |
 | `save_test_plan` | Tallentaa ajon testisuunnitelman alueineen |
 | `get_test_plan` | Hakee koko suunnitelman tai yhden alueen |
+| `save_report` | Vain raportoijalle: ryhmittelee saman bugin löydökset raportiksi |
 | `create_finding` | Tallentaa bugin: vakavuus, osoite, toistovaiheet, odotettu ja todellinen tulos |
 | `list_findings` | Listaa ajon löydökset, jotta samaa bugia ei raportoida kahdesti |
 
@@ -56,6 +57,7 @@ Orkestroija käynnistää jokaiselle agentille oman palvelinprosessin (stdio) ja
 
 * **Suunnittelija** tutustuu sovellukseen ja tallentaa testisuunnitelman, jossa on 3–5 aluetta.
 * **Testaajat** tutkivat kukin omaa aluettaan rinnakkain ja raportoivat bugit.
+* **Raportoija** yhdistää lopuksi samaa bugia koskevat löydökset. Alkuperäiset löydökset säilyvät, ja työkalu hylkää raportin, joka hukkaa tai keksii löydöksen.
 
 Silmukka on kirjoitettu itse (ei SDK:n tool runneria), jotta jokaisesta työkalukutsusta syntyy tapahtuma hallintapaneelin aikajanalle. Kustannus lasketaan joka kierrokselta, ja keskustelu välimuistitetaan (prompt caching), joten pitkässä ajossa maksetaan täysi hinta vain uusista tokeneista.
 
