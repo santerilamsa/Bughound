@@ -17,6 +17,9 @@ export interface RunRecord {
   bugs: string[];
   /** How the agents were run; absent for runs that were scored afterwards. */
   settings?: {
+    /** "api" is our own agent loop, "claude-code" is `claude -p`; do not compare scores across them. */
+    runner: "api" | "claude-code";
+    claudeCodeVersion?: string;
     model: string;
     effort: string;
     testers: number;

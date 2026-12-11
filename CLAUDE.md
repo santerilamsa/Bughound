@@ -45,4 +45,4 @@ TypeScript-monorepo (pnpm workspaces). Next.js molemmissa sovelluksissa. Paikall
 * `pnpm test` – yksikkö- ja integraatiotestit (Vitest)
 * `pnpm e2e` – Bugikaupan selaintestit (Playwright): puhdas kauppa portissa 4100, kaikki bugit päällä portissa 4101
 * `pnpm typecheck` – tyyppitarkistus kaikille paketeille
-* `pnpm eval run` – täysi eval-ajo Bugikauppaa vastaan (maksaa API-kutsuja); `pnpm eval score` pisteyttää tallennetun ajon ilmaiseksi
+* `pnpm eval run` – täysi eval-ajo Bugikauppaa vastaan (maksaa API-kutsuja); `pnpm eval score` pisteyttää tallennetun ajon ilmaiseksi; `--runner claude-code` ajaa agentit Claude-tilauksella

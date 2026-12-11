@@ -135,6 +135,17 @@ Näkymä rakentuu pelkästään agenttien `AgentEvent`- ja jonon `QueueEvent`-ta
 pnpm dev    # hallintapaneeli: http://localhost:3001
 ```
 
+### Evalit Claude-tilauksella
+
+`--runner claude-code` ajaa samat agentit Claude Coden headless-tilassa (`claude -p`), joten erillistä API-laskua ei synny. Ajo kuluttaa tilauksen käyttörajaa.
+
+```sh
+claude auth login                                  # kerran, vaatii Claude Coden komentoriviversion
+pnpm eval run --runner claude-code --budget 2.00
+```
+
+Promptit, tehtävät ja MCP-palvelimet ovat samat kuin API-ajossa. Agentilta on kytketty pois tiedostot, komentorivi, verkko ja käyttäjän omat asetukset, se käynnistetään tyhjässä kansiossa repon ulkopuolella, eikä API-avainta anneta sille. Myös tuomari ajetaan tilauksella. Claude Coden oma runko mallin ympärillä on erilainen kuin BugHoundin silmukka, joten tuloksia ei saa verrata API-ajoihin; `run.json` kertoo, kumpi ajo oli. Hinnat ovat tilauksella laskennallisia. Jos `claude` ei ole polulla, anna sen sijainti muuttujassa `CLAUDE_BIN`.
+
 ## Tekniikat
 
 TypeScript (pnpm workspaces) · Next.js · Tailwind CSS + shadcn/ui · MCP SDK · Playwright · Claude API · SQLite + Drizzle
