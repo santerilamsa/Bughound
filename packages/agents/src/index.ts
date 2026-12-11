@@ -1,3 +1,4 @@
+export { claudeCodeAgents, claudeCodeCreateMessage, claudeCommand, claudeVersion } from "./claude-code.ts";
 export { addUsage, createBudget, emptyUsage, hasPrice, supportsServerFallbacks, usageOf, type Budget, type Usage } from "./cost.ts";
 export { AgentFailedError, runAgent, type AgentEvent, type AgentOptions, type AgentResult, type CreateMessage, type StopReason } from "./loop.ts";
 export { connectToolset, spawnToolset, toClaudeContent, type McpToolset } from "./mcp.ts";
