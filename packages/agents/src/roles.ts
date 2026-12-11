@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { emptyUsage, type Budget } from "./cost.ts";
 import { runAgent, type AgentEvent, type AgentResult, type CreateMessage } from "./loop.ts";
 import { spawnToolset, type McpToolset } from "./mcp.ts";
 import { plannerSystem, plannerTask, testerSystem, testerTask } from "./prompts.ts";
@@ -18,6 +19,8 @@ export interface RunConfig {
   /** Folder for browser screenshots and other files of the run. */
   outputDir: string;
   headless: boolean;
+  /** Spending cap for the whole run, shared by all its agents. */
+  budget?: Budget;
   onEvent?: (event: AgentEvent) => void;
   /** Defaults to the real Claude API; tests pass a scripted model. */
   createMessage?: CreateMessage;
@@ -90,18 +93,29 @@ function base(cfg: RunConfig, agent: string) {
     effort: cfg.effort,
     maxTurns: cfg.maxTurns,
     createMessage: cfg.createMessage ?? claudeCreateMessage(),
+    ...(cfg.budget ? { budget: cfg.budget } : {}),
     ...(cfg.onEvent ? { onEvent: cfg.onEvent } : {}),
   };
 }
 
-export function runPlanner(cfg: RunConfig): Promise<AgentResult> {
+/** Once the run's budget is spent, agents still in the queue stop before starting a browser. */
+function outOfBudget(cfg: RunConfig): AgentResult | undefined {
+  if (!cfg.budget?.exceeded()) return undefined;
+  return { reason: "budget", turns: 0, finalText: "", usage: emptyUsage() };
+}
+
+export async function runPlanner(cfg: RunConfig): Promise<AgentResult> {
   const agent = "planner";
+  const skipped = outOfBudget(cfg);
+  if (skipped) return skipped;
   return withToolsets([findingsToolset(cfg, agent), browserToolset(cfg, agent)], (toolsets) =>
     runAgent({ ...base(cfg, agent), system: plannerSystem, task: plannerTask(cfg.url), toolsets }),
   );
 }
 
-export function runTester(cfg: RunConfig, agent: string, areaId: string): Promise<AgentResult> {
+export async function runTester(cfg: RunConfig, agent: string, areaId: string): Promise<AgentResult> {
+  const skipped = outOfBudget(cfg);
+  if (skipped) return skipped;
   return withToolsets([findingsToolset(cfg, agent), browserToolset(cfg, agent)], (toolsets) =>
     runAgent({ ...base(cfg, agent), system: testerSystem, task: testerTask(cfg.url, areaId), toolsets }),
   );

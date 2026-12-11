@@ -76,8 +76,10 @@ Kokeile (maksaa API-kutsuja):
 ```sh
 ant auth login        # tai ANTHROPIC_API_KEY tiedostoon .env
 pnpm dev:bugit        # kauppa bugit päällä portissa 3000
-pnpm agents --url http://localhost:3000 --testers 2
+pnpm agents --url http://localhost:3000 --testers 2 --model claude-haiku-5-5 --budget 0.20
 ```
+
+`--budget` (oletus 0,50 $) on koko ajon yhteinen kattohinta: jokainen agentti tarkistaa sen ennen jokaista kierrosta, ja jonossa odottavat testaajat jäävät käynnistämättä, kun budjetti on käytetty. Ajo voi ylittää katon enintään yhden kierroksen verran jokaista samaan aikaan käynnissä olevaa agenttia kohden. Halvin malli on Claude Haiku 5.5 (0,10 $ / 0,50 $ miljoonalta tokenilta, yli 100 000 tokenin prompteissa viisinkertainen).
 
 ### Ilmainen demo Claude Codella
 

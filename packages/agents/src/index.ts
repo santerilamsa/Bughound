@@ -1,4 +1,4 @@
-export { addUsage, emptyUsage, hasPrice, usageOf, type Usage } from "./cost.ts";
+export { addUsage, createBudget, emptyUsage, hasPrice, supportsServerFallbacks, usageOf, type Budget, type Usage } from "./cost.ts";
 export { AgentFailedError, runAgent, type AgentEvent, type AgentOptions, type AgentResult, type CreateMessage, type StopReason } from "./loop.ts";
 export { connectToolset, spawnToolset, toClaudeContent, type McpToolset } from "./mcp.ts";
 export { demoFiles, type DemoOptions } from "./demo.ts";

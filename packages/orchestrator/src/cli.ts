@@ -6,9 +6,9 @@
  *
  * --testers is how many testers run at the same time, not how many areas are
  * tested: every area of the plan is. Costs real money: every turn is a Claude
- * API call.
+ * API call, so --budget caps what one run may spend (default $0.50).
  */
-import { hasPrice, runPlanner, runTester, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
+import { createBudget, hasPrice, runPlanner, runTester, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
 import { openStore } from "@bughound/findings-mcp";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -24,6 +24,7 @@ const { values } = parseArgs({
     "max-turns": { type: "string", default: "40" },
     model: { type: "string", default: process.env.BUGHOUND_MODEL ?? "claude-opus-5-5" },
     effort: { type: "string", default: "high" },
+    budget: { type: "string", default: process.env.BUGHOUND_BUDGET ?? "0.50" },
     headed: { type: "boolean", default: false },
   },
 });
@@ -32,6 +33,8 @@ const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
 const effort = efforts.find((e) => e === values.effort);
 if (!effort) throw new Error(`--effort must be one of ${efforts.join(", ")}`);
 if (!hasPrice(values.model)) throw new Error(`Unknown model ${values.model}: add its price to packages/agents/src/cost.ts.`);
+
+const budget = createBudget(Number(values.budget));
 
 const runId = `run-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 const dataDir = resolve(import.meta.dirname, "..", "..", "..", "data");
@@ -47,10 +50,11 @@ const cfg: RunConfig = {
   maxTurns: Number(values["max-turns"]),
   outputDir,
   headless: !values.headed,
+  budget,
   onEvent: logAgent,
 };
 
-console.log(`Ajo ${runId} · ${cfg.model} (${effort}) · ${cfg.url}`);
+console.log(`Ajo ${runId} · ${cfg.model} (${effort}) · ${cfg.url} · budjetti ${usd(budget.limitUsd)}`);
 
 const store = openStore(cfg.db);
 const run = await orchestrateRun(
@@ -78,6 +82,7 @@ for (const f of findings) console.log(`- [${f.severity}] ${f.title} (${f.agentId
 for (const d of run.dead) console.log(`✗ ${d.jobId} epäonnistui ${d.attempts} kertaa: ${d.error}`);
 const failedPart = run.failedCostUsd ? ` (josta kaatuneet yritykset ${usd(run.failedCostUsd)})` : "";
 console.log(`\nHinta yhteensä: ${usd(run.costUsd)}${failedPart} · tiedostot: ${outputDir}`);
+if (budget.exceeded()) console.log(`Budjetti ${usd(budget.limitUsd)} tuli täyteen: osa agenteista lopetti kesken (valmis: budget).`);
 
 function logQueue(e: QueueEvent) {
   if (e.type === "job_failed") {

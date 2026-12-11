@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { createFindingsServer, openStore, type Store } from "@bughound/findings-mcp";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, test } from "vitest";
-import { usageOf } from "./cost.ts";
+import { createBudget, usageOf } from "./cost.ts";
 import { AgentFailedError, runAgent, type AgentEvent, type CreateMessage } from "./loop.ts";
 import { connectToolset, toClaudeContent, type McpToolset } from "./mcp.ts";
 
@@ -121,6 +121,30 @@ describe("runAgent", () => {
     });
   });
 
+  test("sends no refusal fallbacks for a model that has none (Haiku)", async () => {
+    const set = await findings(memoryStore());
+    const model = scripted([{ content: [{ type: "text", text: "Nothing to do." }] }]);
+    await runAgent({ ...options([set], model.createMessage), model: "claude-haiku-5-5" });
+
+    const request = model.requests[0]!;
+    expect(request.model).toBe("claude-haiku-5-5");
+    expect(request).not.toHaveProperty("fallbacks");
+    expect(request).not.toHaveProperty("betas");
+  });
+
+  test("stops before the next turn once the shared budget is spent", async () => {
+    const set = await findings(memoryStore());
+    const loop = { content: [{ type: "tool_use" as const, id: "t", name: "list_findings", input: {} }] };
+    const model = scripted([loop, loop, loop]);
+    // One turn costs $0.0064 (see below), so the budget is spent after the second.
+    const budget = createBudget(0.01);
+    const result = await runAgent({ ...options([set], model.createMessage), budget });
+
+    expect(result).toMatchObject({ reason: "budget", turns: 2 });
+    expect(model.requests).toHaveLength(2);
+    expect(budget.spentUsd()).toBeCloseTo(0.0128, 6);
+  });
+
   test("an invalid or unknown tool call goes back as an error and the run continues", async () => {
     const set = await findings(memoryStore());
     const model = scripted([
@@ -211,6 +235,20 @@ test("MCP images become Claude image blocks; unknown blocks become text", () => 
     { type: "text", text: JSON.stringify({ type: "resource", resource: { uri: "file:///x" } }) },
   ]);
   expect(toClaudeContent([])).toEqual([{ type: "text", text: "(no output)" }]);
+});
+
+test("Haiku costs more per token when the prompt is over 100 000 tokens", () => {
+  const short = usageOf("claude-haiku-5-5", { input_tokens: 50_000, output_tokens: 1000, cache_read_input_tokens: 50_000 } as Anthropic.Beta.BetaUsage);
+  // 50 000 × $0.10 + 1000 × $0.50 + 50 000 × $0.01 per million
+  expect(short.costUsd).toBeCloseTo(0.006, 6);
+  const long = usageOf("claude-haiku-5-5", { input_tokens: 50_001, output_tokens: 1000, cache_read_input_tokens: 50_000 } as Anthropic.Beta.BetaUsage);
+  // 50 001 × $0.50 + 1000 × $2.50 + 50 000 × $0.05 per million
+  expect(long.costUsd).toBeCloseTo(0.0300005, 7);
+});
+
+test("a budget must be positive", () => {
+  expect(() => createBudget(0)).toThrow(/more than 0/);
+  expect(() => createBudget(Number.NaN)).toThrow(/more than 0/);
 });
 
 test("unknown models have no price", () => {
