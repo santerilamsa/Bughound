@@ -10,11 +10,21 @@
     "typecheck": "next typegen && tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "next": "^16",
+    "postcss": "^8.5.34",
     "react": "^19",
-    "react-dom": "^19"
+    "react-dom": "^19",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@bughound/agents": "workspace:*",
+    "@bughound/findings-mcp": "workspace:*",
+    "@bughound/orchestrator": "workspace:*",
     "@types/react": "^19",
     "@types/react-dom": "^19"
   }

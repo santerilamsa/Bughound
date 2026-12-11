@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "@fontsource-variable/schibsted-grotesk";
+
+@source "../src";
+
+:root {
+  --background: #f1f4f7;
+  --card: #ffffff;
+  --foreground: #16202b;
+  --muted: #e6ebf0;
+  --muted-foreground: #566273;
+  --border: #d5dce4;
+  --primary: #17304f;
+  --primary-foreground: #ffffff;
+  --browser: #2f74b5;
+  --bug: #c42847;
+  --ok: #1d7a55;
+  --warn: #935200;
+}
+
+@theme inline {
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-browser: var(--browser);
+  --color-bug: var(--bug);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--browser);
+  outline-offset: 2px;
+}
