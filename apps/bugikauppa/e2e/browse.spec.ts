@@ -48,5 +48,6 @@ test("sold out product cannot be added to the cart", async ({ page }) => {
 test("unknown product gives a 404 page", async ({ page }) => {
   const response = await page.goto("/tuotteet/ei-ole");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Sivua ei löytynyt" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tuotetta ei löytynyt");
+  await expect(page).toHaveTitle("Tuotetta ei löytynyt – Bugikauppa");
 });

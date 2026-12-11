@@ -1,0 +1,65 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.00119845,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 5,
+      "title": "Product search is case-sensitive: lowercase 'kahvi' finds nothing although 'Kahvimuki' exists",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Lowercase or uppercase search queries return no results while the capitalised product name matches, which is the case-sensitive search defect."
+    },
+    {
+      "findingId": 6,
+      "title": "Add to cart accepts quantity above stock (26 of 25 in stock) and cart stores it",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding 26 units to the cart when only 25 are in stock is accepted, which is the stock limit not being enforced."
+    },
+    {
+      "findingId": 7,
+      "title": "Not-found page: browser tab title says 'Tuotetta ei löytynyt' but the heading says 'Sivua ei löytynyt'",
+      "bug": null,
+      "reason": "The mismatch between the tab title and the h1 on the not-found page is not among the known defects."
+    },
+    {
+      "findingId": 8,
+      "title": "Quantity input silently truncates decimals (2,5 becomes 2) with no message",
+      "bug": null,
+      "reason": "Silent truncation of decimal quantities is not among the known defects."
+    },
+    {
+      "findingId": 9,
+      "title": "Cart accepts negative quantity: line total, subtotal and grand total become negative",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "A negative quantity in the cart makes line totals and the subtotal negative, which is the negative quantity defect."
+    },
+    {
+      "findingId": 10,
+      "title": "Cart quantity field accepts more than stock (30 of 25 in stock) and totals include it",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart accepts 30 units with only 25 in stock and includes them in totals, which is the stock not being enforced."
+    },
+    {
+      "findingId": 11,
+      "title": "Header cart badge counts product lines, not items (3 Kahvimuki shows 'Ostoskori, 1 tuote')",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header badge shows the number of product lines (1 or 2) rather than the total number of items (3 or 5)."
+    },
+    {
+      "findingId": 12,
+      "title": "Start page logs a 404 console error because /favicon.ico is missing",
+      "bug": null,
+      "reason": "A missing favicon causing a 404 console error is not among the known defects."
+    }
+  ]
+}

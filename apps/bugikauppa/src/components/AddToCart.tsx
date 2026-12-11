@@ -7,8 +7,10 @@ import type { Product } from "@/lib/products.ts";
 
 export function AddToCart({ product }: { product: Product }) {
   const { cart, add } = useCart();
-  const [quantity, setQuantity] = useState(1);
+  // Kept as typed, so a bad value gets an error message instead of being changed silently.
+  const [quantity, setQuantity] = useState("1");
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   const inCart = cart.find((l) => l.productId === product.id)?.quantity ?? 0;
   const available = BUG_STOCK_NOT_ENFORCED ? Infinity : product.stock - inCart;
@@ -20,11 +22,21 @@ export function AddToCart({ product }: { product: Product }) {
   return (
     <form
       className="add-to-cart"
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        const amount = Math.min(quantity, available);
+        const amount = Number(quantity);
+        const problem =
+          !Number.isInteger(amount) || amount < 1
+            ? "Anna määräksi kokonaisluku, vähintään 1."
+            : amount > available
+              ? `Voit lisätä enintään ${available} kpl.`
+              : "";
+        setError(problem);
+        setMessage("");
+        if (problem) return;
         add(product.id, amount);
-        setQuantity(1);
+        setQuantity("1");
         setMessage(`Lisätty koriin: ${amount} kpl`);
       }}
     >
@@ -37,12 +49,19 @@ export function AddToCart({ product }: { product: Product }) {
           max={Number.isFinite(available) ? Math.max(available, 1) : undefined}
           value={quantity}
           disabled={available === 0}
-          onChange={(e) => setQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+          onChange={(e) => setQuantity(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "maara-virhe" : undefined}
         />
       </label>
       <button type="submit" disabled={available === 0}>
         Lisää koriin
       </button>
+      {error && (
+        <p id="maara-virhe" role="alert" className="error">
+          {error}
+        </p>
+      )}
       <p role="status" className="muted">
         {available === 0 ? "Kaikki varastossa olevat ovat jo korissasi." : message}
       </p>
