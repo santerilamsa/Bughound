@@ -3,9 +3,17 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "eval": "node src/index.ts"
+    "eval": "node --env-file-if-exists=../.env src/index.ts"
+  },
+  "dependencies": {
+    "@bughound/agents": "workspace:*",
+    "@bughound/findings-mcp": "workspace:*",
+    "@bughound/orchestrator": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.18.0"
   }
 }

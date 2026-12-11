@@ -8,4 +8,5 @@ export {
   type QueueEvent,
   type QueueOptions,
 } from "./queue.ts";
+export { runBugHound, type RunBugHoundOptions } from "./bughound.ts";
 export { orchestrateRun, RunFailedError, type OrchestrateOptions, type Roles, type RunSummary } from "./run.ts";

@@ -6,6 +6,7 @@ export { PROMPTS_VERSION } from "./prompts.ts";
 export {
   browserServer,
   browserToolset,
+  claudeCreateMessage,
   findingsServer,
   findingsToolset,
   runPlanner,

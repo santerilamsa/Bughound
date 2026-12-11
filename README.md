@@ -4,7 +4,7 @@
 
 Joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne – ja evalit mittaavat, kuinka hyvin ne siinä onnistuvat.
 
-> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin, agenttien runko (suunnittelija ja testaajat) kahdeksan istutettua bugia ja orkestroijan tehtäväjono ovat valmiit; evalit ovat seuraavaksi vuorossa.
+> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin, agenttien runko (suunnittelija ja testaajat) kahdeksan istutettua bugia, orkestroijan tehtäväjono, raportoija ja eval-ajuri ovat valmiit. Ensimmäiset maksulliset eval-ajot ja hallintapaneeli ovat seuraavaksi vuorossa.
 
 <!-- Demo: lisää GIF heti, kun agentti löytää ensimmäisen bugin (vaihe 4). Tärkein osio. -->
 
@@ -95,6 +95,30 @@ pnpm demo         # luo kansion ../bughound-demo ja uuden ajon
 Avaa kansio `../bughound-demo` Claude Codessa (työpöytäsovellus tai `claude` terminaalissa), hyväksy MCP-palvelimet ja kirjoita "Aloita testaus". Selainikkunasta näkee, mitä testaaja tekee. Löydökset näkee komennolla `pnpm findings`.
 
 Demokansio on tarkoituksella repon ulkopuolella: Claude Code lukee kaikki yläkansioiden CLAUDE.md-tiedostot, ja repon dokumentaatio kertoo bugeista. Kansion asetukset estävät myös tiedostojen lukemisen ja komentorivin, joten testaaja näkee kaupan vain selaimen kautta. Tämä on demo, ei eval: oikeat mittaukset tehdään `pnpm agents`-ajoilla, joissa malli, prompti ja kustannus ovat hallinnassa.
+
+## Evalit
+
+`evals/` mittaa, kuinka hyvin ajo onnistui, vertaamalla löydöksiä istutettuihin bugeihin.
+
+```sh
+pnpm eval run --budget 0.50   # rakentaa kaupan bugit päällä, ajaa agentit ja pisteyttää (maksaa API-kutsuja)
+pnpm eval score               # pisteyttää viimeisimmän tallennetun ajon ilman API-kutsuja
+```
+
+`--bugs all|none|BUG_A,BUG_B` valitsee päällä olevat bugit. Ajo, jossa bugeja ei ole (`none`), mittaa väärät hälytykset. Eval-kauppa käynnistyy omaan porttiinsa (4200), ja jokainen lippu asetetaan erikseen, joten `.env.local` ei voi muuttaa tulosta.
+
+| Mittari | Mitä tarkoittaa |
+| --- | --- |
+| recall | kuinka monta päällä olevista bugeista löytyi (myös vaikeustasoittain) |
+| precision | kuinka moni löydös kuvaa oikeaa istutettua bugia |
+| päällekkäisiä | löydökset bugista, joka oli jo raportoitu |
+| hinta | agenttien API-kustannus; tuomarin hinta erikseen |
+
+Luvut lasketaan sekä testaajien löydöksistä että raportoijan ryhmistä, joten nähdään, parantaako vai huonontaako raportoija tulosta: kahden eri bugin yhdistäminen laskee raportin recallia.
+
+**Tuomari** päättää, mitä bugia kukin löydös kuvaa. `run` käyttää oletuksena mallia (`--judge-model`, oletus Claude Haiku 5.5), `score` ihmistä: se kirjoittaa tiedoston `judgments.json`, johon tuomiot täytetään käsin. Mallin tuomiot menevät samaan tiedostoon, joten ne voi tarkistaa, korjata ja pisteyttää uudelleen.
+
+Jokaisesta ajosta tallentuu kansioon `evals/results/<ajo>/` asetukset ja löydökset (`run.json`), tuomiot (`judgments.json`) ja tulos (`score.json`).
 
 ## Tekniikat
 
