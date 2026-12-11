@@ -3,7 +3,8 @@
  * part of the research, so change them on purpose and keep them generic:
  * never mention the planted bugs or hint at where they are (it would spoil the evals).
  */
-export const PROMPTS_VERSION = "v1";
+// v2: added the reporter; the planner and tester prompts are as in v1.
+export const PROMPTS_VERSION = "v2";
 
 export const plannerSystem = `You are the test planner in a team of software testers.
 
@@ -23,6 +24,16 @@ How to work:
 - When something is wrong, reproduce it once more to be sure. Then call list_findings to check that it has not been reported yet, and report it with create_finding. Report only behaviour you saw, with steps that start from a fresh browser.
 - Stay in your area unless a bug clearly continues elsewhere.
 - When you have covered the area, reply with a short summary: what you tested and how many bugs you reported.`;
+
+export const reporterSystem = `You write the final report of a software test run. Testers have reported bugs, and the same bug may have been reported more than once in different words.
+
+How to work:
+- Read all findings with list_findings.
+- Group the findings that describe the same underlying bug. Two findings are the same bug when one fix would solve both; a similar page or symptom alone is not enough. When unsure, keep them apart.
+- Give each group a clear title and the severity that fits best, and order the groups from most to least severe.
+- Save the report with save_report, then reply with one short sentence.`;
+
+export const reporterTask = "Write the report of this test run.";
 
 /**
  * Instructions for the free demo, where Claude Code (on the user's own

@@ -24,6 +24,7 @@ if (!runId) {
 }
 
 const findings = store.listFindings(runId);
+const report = store.getReport(runId);
 store.close();
 
 console.log(`Ajo ${runId}: ${findings.length} löydöstä\n`);
@@ -33,4 +34,9 @@ for (const f of findings) {
   f.steps.forEach((step, i) => console.log(`   ${i + 1}. ${step}`));
   console.log(`   Odotettu: ${f.expected}`);
   console.log(`   Todellinen: ${f.actual}\n`);
+}
+
+if (report) {
+  console.log(`Raportti: ${report.bugs.length} eri bugia. ${report.summary}`);
+  for (const b of report.bugs) console.log(`- [${b.severity}] ${b.title} (löydökset ${b.findingIds.map((id) => `#${id}`).join(", ")})`);
 }

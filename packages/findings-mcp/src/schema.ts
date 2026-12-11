@@ -35,6 +35,24 @@ export const testPlans = sqliteTable("test_plans", {
   updatedAt: text("updated_at").notNull(),
 });
 
+export interface ReportedBug {
+  title: string;
+  severity: Severity;
+  /** Findings that describe this bug, the clearest one first. */
+  findingIds: number[];
+}
+
+/** The reporter's grouping of a run's findings; the findings themselves stay as they were. */
+export const reports = sqliteTable("reports", {
+  runId: text("run_id").primaryKey(),
+  summary: text("summary").notNull(),
+  bugs: text("bugs", { mode: "json" }).$type<ReportedBug[]>().notNull(),
+  agentId: text("agent_id").notNull(),
+  descriptionsVersion: text("descriptions_version").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export type Report = typeof reports.$inferSelect;
 export type Finding = typeof findings.$inferSelect;
 export type TestPlan = typeof testPlans.$inferSelect;
 
@@ -63,6 +81,14 @@ CREATE TABLE IF NOT EXISTS test_plans (
   summary TEXT NOT NULL,
   areas TEXT NOT NULL,
   agent_id TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reports (
+  run_id TEXT PRIMARY KEY NOT NULL,
+  summary TEXT NOT NULL,
+  bugs TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  descriptions_version TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 `;

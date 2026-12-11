@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { emptyUsage, type Budget } from "./cost.ts";
 import { runAgent, type AgentEvent, type AgentResult, type CreateMessage } from "./loop.ts";
 import { spawnToolset, type McpToolset } from "./mcp.ts";
-import { plannerSystem, plannerTask, testerSystem, testerTask } from "./prompts.ts";
+import { plannerSystem, plannerTask, reporterSystem, reporterTask, testerSystem, testerTask } from "./prompts.ts";
 
 export interface RunConfig {
   /** Address of the application under test, e.g. http://localhost:3000 */
@@ -36,12 +36,16 @@ export interface ServerCommand {
 }
 
 /** The findings server for one agent; run and agent ids are fixed here, not by the agent. */
-export function findingsServer(cfg: Pick<RunConfig, "runId" | "db">, agentId: string): ServerCommand {
+export function findingsServer(
+  cfg: Pick<RunConfig, "runId" | "db">,
+  agentId: string,
+  role: "tester" | "reporter" = "tester",
+): ServerCommand {
   const main = join(dirname(fileURLToPath(import.meta.resolve("@bughound/findings-mcp"))), "main.ts");
   return {
     command: process.execPath,
     args: [main],
-    env: { BUGHOUND_DB: cfg.db, BUGHOUND_RUN_ID: cfg.runId, BUGHOUND_AGENT_ID: agentId },
+    env: { BUGHOUND_DB: cfg.db, BUGHOUND_RUN_ID: cfg.runId, BUGHOUND_AGENT_ID: agentId, ...(role === "reporter" ? { BUGHOUND_ROLE: role } : {}) },
   };
 }
 
@@ -61,8 +65,8 @@ export function browserServer(cfg: Pick<RunConfig, "outputDir" | "headless">, ag
   };
 }
 
-export function findingsToolset(cfg: Pick<RunConfig, "runId" | "db">, agentId: string) {
-  return spawnToolset("findings", findingsServer(cfg, agentId));
+export function findingsToolset(cfg: Pick<RunConfig, "runId" | "db">, agentId: string, role?: "tester" | "reporter") {
+  return spawnToolset("findings", findingsServer(cfg, agentId, role));
 }
 
 export function browserToolset(cfg: Pick<RunConfig, "outputDir" | "headless">, agentId: string) {
@@ -118,5 +122,15 @@ export async function runTester(cfg: RunConfig, agent: string, areaId: string): 
   if (skipped) return skipped;
   return withToolsets([findingsToolset(cfg, agent), browserToolset(cfg, agent)], (toolsets) =>
     runAgent({ ...base(cfg, agent), system: testerSystem, task: testerTask(cfg.url, areaId), toolsets }),
+  );
+}
+
+/** The reporter only reads and groups findings, so it gets no browser. */
+export async function runReporter(cfg: RunConfig): Promise<AgentResult> {
+  const agent = "reporter";
+  const skipped = outOfBudget(cfg);
+  if (skipped) return skipped;
+  return withToolsets([findingsToolset(cfg, agent, "reporter")], (toolsets) =>
+    runAgent({ ...base(cfg, agent), system: reporterSystem, task: reporterTask, toolsets }),
   );
 }

@@ -9,18 +9,75 @@ export interface ServerOptions {
   store: Store;
   runId: string;
   agentId: string;
+  /** The reporter reads findings and writes the report; everyone else tests. */
+  role?: "tester" | "reporter";
 }
 
 /**
  * The findings MCP server for one agent in one run. The run and agent come from
  * the orchestrator at start-up, so the agent never passes (or fakes) them.
  */
-export function createFindingsServer({ store, runId, agentId }: ServerOptions) {
+export function createFindingsServer({ store, runId, agentId, role = "tester" }: ServerOptions) {
   const ctx = { runId, agentId, descriptionsVersion: DESCRIPTIONS_VERSION };
   const server = new McpServer(
     { name: "bughound-findings", version: DESCRIPTIONS_VERSION },
     { instructions: serverInstructions },
   );
+
+  const lf = tools.list_findings;
+  server.registerTool(
+    "list_findings",
+    {
+      title: lf.title,
+      description: lf.description,
+      inputSchema: { url: z.string().trim().min(1).optional().describe(lf.fields.url) },
+      annotations: { readOnlyHint: true },
+    },
+    ({ url }) => {
+      const list = store.listFindings(runId, { url });
+      return json({ count: list.length, findings: list.map(publicFinding) });
+    },
+  );
+
+  if (role === "reporter") {
+    const sr = tools.save_report;
+    server.registerTool(
+      "save_report",
+      {
+        title: sr.title,
+        description: sr.description,
+        inputSchema: {
+          summary: z.string().trim().min(1).describe(sr.fields.summary),
+          bugs: z
+            .array(
+              z.object({
+                title: z.string().trim().min(1).max(200).describe(sr.fields.bugTitle),
+                severity: z.enum(severities).describe(sr.fields.bugSeverity),
+                findingIds: z.array(z.number().int()).min(1).describe(sr.fields.bugFindingIds),
+              }),
+            )
+            .describe(sr.fields.bugs),
+        },
+      },
+      (report) => {
+        // Checked here so the report can neither lose a finding nor invent one.
+        const known = store.listFindings(runId).map((f) => f.id);
+        const used = report.bugs.flatMap((b) => b.findingIds);
+        const missing = known.filter((id) => !used.includes(id));
+        const unknown = used.filter((id) => !known.includes(id));
+        const repeated = [...new Set(used.filter((id, i) => used.indexOf(id) !== i))];
+        const problems = [
+          ...(missing.length ? [`Findings in no group: ${missing.join(", ")}.`] : []),
+          ...(unknown.length ? [`No such findings: ${unknown.join(", ")}.`] : []),
+          ...(repeated.length ? [`Findings in more than one place: ${repeated.join(", ")}.`] : []),
+        ];
+        if (problems.length) return error(`Not saved. ${problems.join(" ")}`);
+        store.saveReport(ctx, report);
+        return json({ saved: true, bugs: report.bugs.length });
+      },
+    );
+    return server;
+  }
 
   const cf = tools.create_finding;
   server.registerTool(
@@ -41,21 +98,6 @@ export function createFindingsServer({ store, runId, agentId }: ServerOptions) {
     (input) => {
       const finding = store.createFinding(ctx, input);
       return json({ saved: true, finding: publicFinding(finding) });
-    },
-  );
-
-  const lf = tools.list_findings;
-  server.registerTool(
-    "list_findings",
-    {
-      title: lf.title,
-      description: lf.description,
-      inputSchema: { url: z.string().trim().min(1).optional().describe(lf.fields.url) },
-      annotations: { readOnlyHint: true },
-    },
-    ({ url }) => {
-      const list = store.listFindings(runId, { url });
-      return json({ count: list.length, findings: list.map(publicFinding) });
     },
   );
 

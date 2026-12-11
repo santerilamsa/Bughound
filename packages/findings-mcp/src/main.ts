@@ -29,6 +29,7 @@ const server = createFindingsServer({
   store,
   runId: required("BUGHOUND_RUN_ID"),
   agentId: required("BUGHOUND_AGENT_ID"),
+  role: process.env.BUGHOUND_ROLE === "reporter" ? "reporter" : "tester",
 });
 
 await server.connect(new StdioServerTransport());

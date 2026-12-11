@@ -8,7 +8,7 @@
  * tested: every area of the plan is. Costs real money: every turn is a Claude
  * API call, so --budget caps what one run may spend (default $0.50).
  */
-import { createBudget, hasPrice, runPlanner, runTester, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
+import { createBudget, hasPrice, runPlanner, runReporter, runTester, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
 import { openStore } from "@bughound/findings-mcp";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -66,6 +66,7 @@ const run = await orchestrateRun(
       return { result, areas };
     },
     test: (agentId, areaId) => runTester(cfg, agentId, areaId),
+    report: async () => (store.listFindings(runId).length ? runReporter(cfg) : undefined),
   },
   { testers: Number(values.testers), maxAttempts: Number(values.attempts), onEvent: logQueue },
 ).catch((err: unknown) => {
@@ -75,10 +76,15 @@ const run = await orchestrateRun(
 });
 
 const findings = store.listFindings(runId);
+const report = store.getReport(runId);
 store.close();
 
 console.log(`\n=== ${findings.length} löydöstä ===`);
 for (const f of findings) console.log(`- [${f.severity}] ${f.title} (${f.agentId}) ${f.url}`);
+if (report) {
+  console.log(`\n=== Raportti: ${report.bugs.length} eri bugia ===\n${report.summary}`);
+  for (const b of report.bugs) console.log(`- [${b.severity}] ${b.title} (löydökset ${b.findingIds.join(", ")})`);
+}
 for (const d of run.dead) console.log(`✗ ${d.jobId} epäonnistui ${d.attempts} kertaa: ${d.error}`);
 const failedPart = run.failedCostUsd ? ` (josta kaatuneet yritykset ${usd(run.failedCostUsd)})` : "";
 console.log(`\nHinta yhteensä: ${usd(run.costUsd)}${failedPart} · tiedostot: ${outputDir}`);

@@ -32,8 +32,8 @@ afterEach(async () => {
 });
 
 /** An MCP client connected in memory to a server for one agent. */
-async function connect(store: Store, runId = "run-1", agentId = "tester-1") {
-  const server = createFindingsServer({ store, runId, agentId });
+async function connect(store: Store, runId = "run-1", agentId = "tester-1", role?: "reporter") {
+  const server = createFindingsServer({ store, runId, agentId, ...(role ? { role } : {}) });
   const client = new Client({ name: "test", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -184,6 +184,48 @@ describe("test plan", () => {
     expect((await call(client, "save_test_plan", dup)).isError).toBe(true);
     const bad = { ...plan, areas: [{ ...plan.areas[0], id: "Ostos Kori" }] };
     expect((await call(client, "save_test_plan", bad)).isError).toBe(true);
+  });
+});
+
+describe("report", () => {
+  async function twoFindings() {
+    const store = memoryStore();
+    const tester = await connect(store);
+    await call(tester, "create_finding", bug);
+    await call(tester, "create_finding", { ...bug, title: "Quantity is ignored" });
+    const reporter = await connect(store, "run-1", "reporter", "reporter");
+    return { store, tester, reporter };
+  }
+  const group = (findingIds: number[]) => ({ title: "Total ignores quantity", severity: "high", findingIds });
+
+  test("only the reporter gets save_report, and it cannot report bugs", async () => {
+    const { tester, reporter } = await twoFindings();
+    const names = async (c: Client) => (await c.listTools()).tools.map((t) => t.name).sort();
+    expect(await names(reporter)).toEqual(["list_findings", "save_report"]);
+    expect(await names(tester)).not.toContain("save_report");
+  });
+
+  test("saves the grouping and keeps the findings as they were", async () => {
+    const { store, reporter } = await twoFindings();
+    const saved = await call(reporter, "save_report", { summary: "One bug.", bugs: [group([1, 2])] });
+
+    expect(saved.data).toEqual({ saved: true, bugs: 1 });
+    expect(store.getReport("run-1")).toMatchObject({ agentId: "reporter", bugs: [{ findingIds: [1, 2] }] });
+    expect(store.listFindings("run-1")).toHaveLength(2);
+  });
+
+  test("rejects a report that loses, invents or repeats a finding", async () => {
+    const { store, reporter } = await twoFindings();
+    for (const [bugs, message] of [
+      [[group([1])], /no group: 2/],
+      [[group([1, 2, 7])], /No such findings: 7/],
+      [[group([1, 2]), group([2])], /more than one place: 2/],
+    ] as const) {
+      const result = await call(reporter, "save_report", { summary: "x", bugs });
+      expect(result.isError).toBe(true);
+      expect(result.text).toMatch(message);
+    }
+    expect(store.getReport("run-1")).toBeUndefined();
   });
 });
 

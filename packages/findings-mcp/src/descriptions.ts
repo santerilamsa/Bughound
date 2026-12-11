@@ -10,8 +10,9 @@
  *
  * Changelog
  * - v1: first version.
+ * - v2: added save_report for the reporter. Texts the planner and testers see are unchanged.
  */
-export const DESCRIPTIONS_VERSION = "v1";
+export const DESCRIPTIONS_VERSION = "v2";
 
 export const serverInstructions =
   "Stores the test plan and the bugs found during one test run. " +
@@ -57,6 +58,20 @@ export const tools = {
       areaTitle: "Name of the area, e.g. 'Shopping cart'.",
       areaGoal: "What to test in this area and what could go wrong.",
       areaStartUrl: "Address where testing of this area starts.",
+    },
+  },
+  save_report: {
+    title: "Save the bug report",
+    description:
+      "Save the final report of this test run. Group the findings that describe " +
+      "the same bug: every finding id goes into exactly one group. Saving again " +
+      "replaces the previous report.",
+    fields: {
+      summary: "A few sentences on what was found and what matters most.",
+      bugs: "The distinct bugs, most severe first.",
+      bugTitle: "Short summary of the bug.",
+      bugSeverity: "How bad the bug is: critical, high, medium or low.",
+      bugFindingIds: "Ids of the findings that describe this bug, the clearest one first.",
     },
   },
   get_test_plan: {
