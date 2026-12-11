@@ -21,6 +21,30 @@ test("cart cannot hold more than is in stock", async ({ page }) => {
   await expect(summaryValue(page, "Välisumma")).toHaveText("177,00 €");
 });
 
+test("a quantity that is not allowed gives an error instead of being changed", async ({ page }) => {
+  await page.goto("/tuotteet/poytalamppu"); // stock 3
+  const field = page.getByRole("spinbutton", { name: "Määrä" });
+  const add = page.getByRole("button", { name: "Lisää koriin" });
+  const alert = page.getByRole("main").getByRole("alert");
+  for (const [value, message] of [
+    ["2.5", "Anna määräksi kokonaisluku, vähintään 1."],
+    ["0", "Anna määräksi kokonaisluku, vähintään 1."],
+    ["4", "Voit lisätä enintään 3 kpl."],
+  ] as const) {
+    await field.fill(value);
+    await add.click();
+    await expect(alert).toHaveText(message);
+    await expect(field).toHaveValue(value);
+  }
+  await expect(cartLink(page)).toHaveAccessibleName("Ostoskori, 0 tuotetta");
+});
+
+test("the shop has an icon", async ({ page, request }) => {
+  await page.goto("/");
+  const href = await page.locator('link[rel="icon"]').getAttribute("href");
+  expect((await request.get(href!)).ok()).toBe(true);
+});
+
 test("empty cart", async ({ page }) => {
   await page.goto("/ostoskori");
   await expect(page.getByText("Ostoskorisi on tyhjä.")).toBeVisible();

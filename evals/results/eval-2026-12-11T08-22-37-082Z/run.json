@@ -1,0 +1,250 @@
+{
+  "runId": "eval-2026-12-11T08-22-37-082Z",
+  "bugs": [
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+    "BUG_DISCOUNT_STACKS",
+    "BUG_NEGATIVE_QUANTITY",
+    "BUG_STOCK_NOT_ENFORCED",
+    "BUG_CART_COUNT_LINES",
+    "BUG_SEARCH_CASE_SENSITIVE",
+    "BUG_POSTAL_CODE_4_DIGITS",
+    "BUG_ORDER_LOSES_DISCOUNT"
+  ],
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 1,
+    "maxTurns": 40,
+    "budgetUsd": 0.5,
+    "promptsVersion": "v2",
+    "costUsd": 0.08275056,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 689
+  },
+  "findings": [
+    {
+      "id": 5,
+      "runId": "eval-2026-12-11T08-22-37-082Z",
+      "agentId": "tester-catalogue",
+      "title": "Product search is case-sensitive: lowercase 'kahvi' finds nothing although 'Kahvimuki' exists",
+      "severity": "high",
+      "url": "http://localhost:4200/tuotteet",
+      "steps": [
+        "Open http://localhost:4200/tuotteet in a fresh browser.",
+        "Click the 'Hae tuotteita' search box, type 'kahvi' (all lowercase) and click 'Hae'.",
+        "Observe the result: the paragraph says 'Ei hakua vastaavia tuotteita.' and the list is empty.",
+        "Navigate to http://localhost:4200/tuotteet?haku=Kahvi&kategoria= (capital K) or type 'Kahvi' and click 'Hae'.",
+        "Observe: the result is '1 tuote' and the list shows 'Kahvimuki' (12,90 €)."
+      ],
+      "expected": "Search should be case-insensitive (as the Finnish shop's search normally is): 'kahvi', 'KAHVI' and 'Kahvi' should all return Kahvimuki with the count '1 tuote'.",
+      "actual": "Only the exact-case query matches. 'kahvi' and 'KUULA' return 'Ei hakua vastaavia tuotteita.' (no products), while 'Kahvi' returns Kahvimuki. Similarly 'kuula' returns only Leikkuulauta (lowercase match inside the name) and misses Kuulakärkikynä, which starts with a capital K.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-11T08:23:54.177Z"
+    },
+    {
+      "id": 6,
+      "runId": "eval-2026-12-11T08-22-37-082Z",
+      "agentId": "tester-product-detail",
+      "title": "Add to cart accepts quantity above stock (26 of 25 in stock) and cart stores it",
+      "severity": "high",
+      "url": "http://localhost:4200/tuotteet/kahvimuki",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser (cart empty).",
+        "Confirm the page shows 'Varastossa 25 kpl'.",
+        "Set the 'Määrä' spinbutton to 26.",
+        "Click 'Lisää koriin'.",
+        "Observe the status region and the header cart badge.",
+        "Open http://localhost:4200/ostoskori."
+      ],
+      "expected": "Adding 26 should be blocked because only 25 are in stock. The status should not say 'Lisätty koriin: 26 kpl' and the cart should not contain more than 25 units.",
+      "actual": "The status region says 'Lisätty koriin: 26 kpl' and the header badge shows 1 item. The cart shows Kahvimuki with quantity 26 ('Enintään 25 kpl' label beside it), line total 335,40 €, subtotal and total 335,40 €. Stock limit is ignored on add-to-cart.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-11T08:30:01.629Z"
+    },
+    {
+      "id": 7,
+      "runId": "eval-2026-12-11T08-22-37-082Z",
+      "agentId": "tester-product-detail",
+      "title": "Not-found page: browser tab title says 'Tuotetta ei löytynyt' but the heading says 'Sivua ei löytynyt'",
+      "severity": "low",
+      "url": "http://localhost:4200/tuotteet/does-not-exist",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/does-not-exist in a fresh browser.",
+        "Read the browser tab title.",
+        "Read the main heading (h1) on the page."
+      ],
+      "expected": "The title and heading should describe the same error, e.g. both 'Tuotetta ei löytynyt' for an unknown product, or both generic 'Sivua ei löytynyt'.",
+      "actual": "The page title is 'Tuotetta ei löytynyt – Bugikauppa', but the h1 reads 'Sivua ei löytynyt' (the page does return HTTP 404 and has a 'Etusivulle' link, so the page itself is not broken).",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-11T08:30:37.848Z"
+    },
+    {
+      "id": 8,
+      "runId": "eval-2026-12-11T08-22-37-082Z",
+      "agentId": "tester-product-detail",
+      "title": "Quantity input silently truncates decimals (2,5 becomes 2) with no message",
+      "severity": "low",
+      "url": "http://localhost:4200/tuotteet/kahvimuki",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser.",
+        "In the 'Määrä' field, type 2.5.",
+        "Click 'Lisää koriin'.",
+        "Observe the field value and the status region."
+      ],
+      "expected": "Either the decimal is rejected with a clear validation message, or the input is clearly handled as a whole number. The user should know their order quantity was changed.",
+      "actual": "The field value changes to 2 right after entry, with no message. The status region then says 'Lisätty koriin: 2 kpl' and the cart stores quantity 2. Values of 0 and negative numbers are also silently replaced with 1 and the empty field becomes 1, with no validation message.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-11T08:30:39.464Z"
+    },
+    {
+      "id": 9,
+      "runId": "eval-2026-12-11T08-22-37-082Z",
+      "agentId": "tester-cart",
+      "title": "Cart accepts negative quantity: line total, subtotal and grand total become negative",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser (cart empty).",
+        "Leave 'Määrä' at 1 and click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori.",
+        "In the Kahvimuki row, set the 'Määrä: Kahvimuki' spinbutton to -1 (type -1 and move focus away).",
+        "Read the row total and the Yhteenveto box."
+      ],
+      "expected": "Negative quantities should be rejected (or treated like 0 and the item removed). Line totals, subtotal and grand total should never be negative.",
+      "actual": "The quantity field keeps -1, the row total shows '-12,90 €', and Yhteenveto shows Välisumma '-12,90 €'-based values: with the item alone the subtotal is negative and the grand total is '-7,00 €' (shipping 5,90 € is added to a negative subtotal). The header badge also counts the negative line. The values persist after reloading. With another item in the cart (Leikkuulauta -3) the subtotal went to -69,00 € and the total to -63,10 €.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-11T08:32:11.936Z"
+    },
+    {
+      "id": 10,
+      "runId": "eval-2026-12-11T08-22-37-082Z",
+      "agentId": "tester-cart",
+      "title": "Cart quantity field accepts more than stock (30 of 25 in stock) and totals include it",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser (cart empty).",
+        "Leave 'Määrä' at 1, click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori.",
+        "In the Kahvimuki row, set 'Määrä: Kahvimuki' to 30 (the field shows 'Enintään 25 kpl' next to it).",
+        "Read the row total and Yhteenveto, then reload the page."
+      ],
+      "expected": "The quantity should be capped at the stock limit of 25 (or the update rejected with a message). The row total and grand total should not include units that are not in stock.",
+      "actual": "The cart accepts 30, shows the label 'Enintään 25 kpl', and calculates the row total as 387,00 € (30 × 12,90 €), with Välisumma and Yhteensä 387,00 € and free shipping. The value 30 is still there after reloading the page. Checkout would therefore charge for 30 units although only 25 are in stock.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-11T08:32:16.197Z"
+    },
+    {
+      "id": 11,
+      "runId": "eval-2026-12-11T08-22-37-082Z",
+      "agentId": "tester-cart",
+      "title": "Header cart badge counts product lines, not items (3 Kahvimuki shows 'Ostoskori, 1 tuote')",
+      "severity": "medium",
+      "url": "http://localhost:4200/tuotteet/kahvimuki",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser (cart empty).",
+        "Set 'Määrä' to 3 and click 'Lisää koriin'.",
+        "Read the status text ('Lisätty koriin: 3 kpl') and the header link text.",
+        "Open http://localhost:4200/tuotteet/leikkuulauta, set 'Määrä' to 2 and click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori and read the header badge and the table quantities."
+      ],
+      "expected": "The header badge should show the total number of items in the cart (sum of quantities), e.g. 'Ostoskori, 3 tuotetta' after adding 3 Kahvimuki, and 'Ostoskori, 5 tuotetta' after also adding 2 Leikkuulauta, matching the quantities on the cart page.",
+      "actual": "After adding 3 Kahvimuki the header shows 'Ostoskori, 1 tuote' (badge '1'), although the status said 3 kpl and the cart row shows 3. After adding 2 Leikkuulauta the cart shows 2 products with quantities 3 and 2 (5 items) but the badge reads 'Ostoskori, 2 tuotetta'. The badge counts distinct product rows, not the number of items.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-11T08:32:19.771Z"
+    },
+    {
+      "id": 12,
+      "runId": "eval-2026-12-11T08-22-37-082Z",
+      "agentId": "tester-home-and-navigation",
+      "title": "Start page logs a 404 console error because /favicon.ico is missing",
+      "severity": "low",
+      "url": "http://localhost:4200/",
+      "steps": [
+        "Open http://localhost:4200/ in a fresh browser.",
+        "Open the browser console (or read browser console messages at level error).",
+        "Observe the error entry: 'Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:4200/favicon.ico'."
+      ],
+      "expected": "The start page loads without console errors. Either a favicon is served at /favicon.ico or the page declares an icon link, so the browser does not request a missing file.",
+      "actual": "The page loads, but the console shows a 404 error for /favicon.ico. The document has no link[rel=icon] element, so the browser falls back to requesting /favicon.ico, which does not exist. The same error appears on other pages, including the unknown-route page /foo.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-11T08:33:59.320Z"
+    }
+  ],
+  "report": {
+    "runId": "eval-2026-12-11T08-22-37-082Z",
+    "summary": "Eight findings were reported, and none were duplicates, so each is its own group. The most serious problems are in the cart and stock handling: negative quantities make line totals and the grand total negative (finding 9), and stock limits are not enforced when adding from the product page (finding 6) or when editing quantity in the cart (finding 10). Product search is case-sensitive, so lowercase queries miss products (finding 5). The header badge counts product lines instead of items (finding 11). The remaining issues are low severity: a mismatched not-found title and heading (finding 7), silent truncation of decimal quantities (finding 8), and a missing favicon causing a console 404 (finding 12).",
+    "bugs": [
+      {
+        "title": "Cart accepts negative quantity, making line total, subtotal and grand total negative",
+        "severity": "high",
+        "findingIds": [
+          9
+        ]
+      },
+      {
+        "title": "Add to cart from product page ignores stock limit (26 added with 25 in stock)",
+        "severity": "high",
+        "findingIds": [
+          6
+        ]
+      },
+      {
+        "title": "Cart quantity update ignores stock limit (30 accepted with 25 in stock) and totals include it",
+        "severity": "high",
+        "findingIds": [
+          10
+        ]
+      },
+      {
+        "title": "Product search is case-sensitive; lowercase queries miss matching products",
+        "severity": "high",
+        "findingIds": [
+          5
+        ]
+      },
+      {
+        "title": "Header cart badge counts product lines instead of total item quantity",
+        "severity": "medium",
+        "findingIds": [
+          11
+        ]
+      },
+      {
+        "title": "Not-found page tab title says 'Tuotetta ei löytynyt' but heading says 'Sivua ei löytynyt'",
+        "severity": "low",
+        "findingIds": [
+          7
+        ]
+      },
+      {
+        "title": "Quantity input silently truncates decimals and replaces 0 or negatives with 1 without validation message",
+        "severity": "low",
+        "findingIds": [
+          8
+        ]
+      },
+      {
+        "title": "Start page logs 404 console error because /favicon.ico is missing",
+        "severity": "low",
+        "findingIds": [
+          12
+        ]
+      }
+    ],
+    "agentId": "reporter",
+    "descriptionsVersion": "v2",
+    "updatedAt": "2026-12-11T08:34:18.536Z"
+  }
+}
