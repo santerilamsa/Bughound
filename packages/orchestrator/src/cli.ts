@@ -8,13 +8,14 @@
  * tested: every area of the plan is. Costs real money: every turn is a Claude
  * API call, so --budget caps what one run may spend (default $0.50).
  */
-import { createBudget, hasPrice, runPlanner, runReporter, runTester, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
+import { createBudget, hasPrice, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
 import { openStore } from "@bughound/findings-mcp";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { runBugHound } from "./bughound.ts";
 import type { QueueEvent } from "./queue.ts";
-import { orchestrateRun, RunFailedError } from "./run.ts";
+import { RunFailedError } from "./run.ts";
 
 const { values } = parseArgs({
   options: {
@@ -56,25 +57,18 @@ const cfg: RunConfig = {
 
 console.log(`Ajo ${runId} · ${cfg.model} (${effort}) · ${cfg.url} · budjetti ${usd(budget.limitUsd)}`);
 
-const store = openStore(cfg.db);
-const run = await orchestrateRun(
-  {
-    plan: async () => {
-      const result = await runPlanner(cfg);
-      const areas = store.getTestPlan(runId)?.areas;
-      if (areas) console.log(`\nTestisuunnitelma: ${areas.map((a) => a.id).join(", ")}\n`);
-      return { result, areas };
-    },
-    test: (agentId, areaId) => runTester(cfg, agentId, areaId),
-    report: async () => (store.listFindings(runId).length ? runReporter(cfg) : undefined),
-  },
-  { testers: Number(values.testers), maxAttempts: Number(values.attempts), onEvent: logQueue },
-).catch((err: unknown) => {
+const run = await runBugHound(cfg, {
+  testers: Number(values.testers),
+  maxAttempts: Number(values.attempts),
+  onEvent: logQueue,
+  onPlan: (areas) => console.log(`\nTestisuunnitelma: ${areas.join(", ")}\n`),
+}).catch((err: unknown) => {
   console.error(`Ajo epäonnistui: ${err instanceof Error ? err.message : err}`);
   if (err instanceof RunFailedError) console.error(`Hinta yhteensä: ${usd(err.costUsd)}`);
   process.exit(1);
 });
 
+const store = openStore(cfg.db);
 const findings = store.listFindings(runId);
 const report = store.getReport(runId);
 store.close();
