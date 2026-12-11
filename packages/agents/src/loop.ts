@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { addUsage, emptyUsage, usageOf, type Usage } from "./cost.ts";
+import { addUsage, emptyUsage, supportsServerFallbacks, usageOf, type Budget, type Usage } from "./cost.ts";
 import type { McpToolset } from "./mcp.ts";
 
 /** What happens during a run; the orchestrator forwards these to the dashboard (SSE). */
@@ -10,7 +10,7 @@ export type AgentEvent =
   | { type: "usage"; agent: string; turn: number; usage: Usage; total: Usage }
   | { type: "done"; agent: string; reason: StopReason; turns: number; total: Usage };
 
-export type StopReason = "finished" | "max_turns" | "refusal" | "max_tokens";
+export type StopReason = "finished" | "max_turns" | "refusal" | "max_tokens" | "budget";
 
 /** The one API call the loop makes; injectable so tests can script the model. */
 export type CreateMessage = (params: Anthropic.Beta.MessageCreateParamsNonStreaming) => Promise<Anthropic.Beta.BetaMessage>;
@@ -25,6 +25,8 @@ export interface AgentOptions {
   createMessage: CreateMessage;
   /** Hard cap on model turns so a confused agent cannot run (and spend) forever. */
   maxTurns: number;
+  /** Spending cap shared with the other agents of the run; checked before every turn. */
+  budget?: Budget;
   onEvent?: (event: AgentEvent) => void;
 }
 
@@ -63,6 +65,10 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   const emit = opts.onEvent ?? (() => {});
   const owner = toolOwners(toolsets);
   const tools = toolsets.flatMap((t) => t.tools);
+  // If a safety classifier declines a turn, the API retries it on a fallback model (where the model has one).
+  const fallbacks = supportsServerFallbacks(opts.model)
+    ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+    : {};
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: opts.task }];
   let total = emptyUsage();
@@ -72,6 +78,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   let paidTurns = 0;
   try {
     for (let turn = 1; turn <= opts.maxTurns; turn++) {
+      if (opts.budget?.exceeded()) return done("budget", turn - 1);
       const response = await opts.createMessage({
         model: opts.model,
         max_tokens: 16000,
@@ -81,13 +88,12 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
         output_config: { effort: opts.effort },
         // Caches the growing conversation, so each turn pays full price only for what is new.
         cache_control: { type: "ephemeral" },
-        // If a safety classifier declines a turn, the API retries it on a fallback model.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        ...fallbacks,
       });
 
       const usage = usageOf(opts.model, response.usage);
       total = addUsage(total, usage);
+      opts.budget?.add(usage.costUsd);
       paidTurns = turn;
       emit({ type: "usage", agent, turn, usage, total });
 
