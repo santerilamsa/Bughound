@@ -4,7 +4,7 @@
 
 Joukko tekoälyagentteja tutkii verkkosovellusta, etsii bugit ja raportoi ne – ja evalit mittaavat, kuinka hyvin ne siinä onnistuvat.
 
-> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin, agenttien runko (suunnittelija ja testaajat) kahdeksan istutettua bugia, orkestroijan tehtäväjono, raportoija ja eval-ajuri ovat valmiit. Ensimmäiset maksulliset eval-ajot ja hallintapaneeli ovat seuraavaksi vuorossa.
+> **Tila:** varhainen kehitysvaihe. Testattava demokauppa (Bugikauppa) toimii ja on katettu yksikkö- ja e2e-testeillä. Löydösten MCP-palvelin, agenttien runko (suunnittelija ja testaajat) kahdeksan istutettua bugia, orkestroijan tehtäväjono, raportoija ja eval-ajuri ovat valmiit. Hallintapaneelin Live-ajo-näkymä toimii esimerkkidatalla. Seuraavaksi vuorossa ovat ensimmäiset maksulliset eval-ajot ja näkymän kytkeminen oikeisiin ajoihin.
 
 <!-- Demo: lisää GIF heti, kun agentti löytää ensimmäisen bugin (vaihe 4). Tärkein osio. -->
 
@@ -120,9 +120,24 @@ Luvut lasketaan sekä testaajien löydöksistä että raportoijan ryhmistä, jot
 
 Jokaisesta ajosta tallentuu kansioon `evals/results/<ajo>/` asetukset ja löydökset (`run.json`), tuomiot (`judgments.json`) ja tulos (`score.json`).
 
+## Hallintapaneeli
+
+`apps/dashboard` näyttää ajon, kun se etenee. Ensimmäinen neljästä näkymästä, **Live-ajo**, on valmis esimerkkidatalla:
+
+* jokaisella agentilla on oma kaistansa yhteisellä aikajanalla, jossa näkyvät työkalukutsut, virheet ja löydökset
+* tapahtumaloki kertoo, mitä kukin agentti teki; kaistaa klikkaamalla näkee vain yhden agentin
+* löydös ilmestyy korttina, kun findings-palvelin on hyväksynyt sen
+* kuvakaappauksille on paikat; itse kuvat tulevat näkyviin, kun näkymä kytketään oikeaan ajoon
+
+Näkymä rakentuu pelkästään agenttien `AgentEvent`- ja jonon `QueueEvent`-tapahtumista (sekä niiden aikaleimasta), joten esimerkkidatan tilalle voi kytkeä SSE-virran muuttamatta komponentteja.
+
+```sh
+pnpm dev    # hallintapaneeli: http://localhost:3001
+```
+
 ## Tekniikat
 
-TypeScript (pnpm workspaces) · Next.js · MCP SDK · Playwright · Claude API · SQLite + Drizzle
+TypeScript (pnpm workspaces) · Next.js · Tailwind CSS + shadcn/ui · MCP SDK · Playwright · Claude API · SQLite + Drizzle
 
 ## Käynnistys
 

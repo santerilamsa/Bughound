@@ -1,8 +1,6 @@
+import { LiveRun } from "@/live/LiveRun";
+import { mockRun } from "@/live/mock-run";
+
 export default function Home() {
-  return (
-    <main>
-      <h1>BugHound Dashboard</h1>
-      <p>Hallintapaneeli rakennetaan viimeisenä.</p>
-    </main>
-  );
+  return <LiveRun run={mockRun} />;
 }
