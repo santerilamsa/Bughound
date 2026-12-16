@@ -8,6 +8,7 @@ export {
   browserServer,
   browserToolset,
   claudeCreateMessage,
+  DEFAULT_MAX_TURNS,
   findingsServer,
   findingsToolset,
   runPlanner,

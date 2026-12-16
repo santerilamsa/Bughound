@@ -8,7 +8,7 @@
  * tested: every area of the plan is. Costs real money: every turn is a Claude
  * API call, so --budget caps what one run may spend (default $0.50).
  */
-import { createBudget, hasPrice, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
+import { createBudget, DEFAULT_MAX_TURNS, hasPrice, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
 import { openStore } from "@bughound/findings-mcp";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -22,7 +22,7 @@ const { values } = parseArgs({
     url: { type: "string", default: "http://localhost:3000" },
     testers: { type: "string", default: "2" },
     attempts: { type: "string", default: "2" },
-    "max-turns": { type: "string", default: "40" },
+    "max-turns": { type: "string", default: String(DEFAULT_MAX_TURNS) },
     model: { type: "string", default: process.env.BUGHOUND_MODEL ?? "claude-opus-5-5" },
     effort: { type: "string", default: "high" },
     budget: { type: "string", default: process.env.BUGHOUND_BUDGET ?? "0.50" },
