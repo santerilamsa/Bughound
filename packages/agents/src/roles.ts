@@ -7,6 +7,9 @@ import { runAgent, type AgentEvent, type AgentResult, type CreateMessage } from 
 import { spawnToolset, type McpToolset } from "./mcp.ts";
 import { plannerSystem, plannerTask, reporterSystem, reporterTask, testerSystem, testerTask } from "./prompts.ts";
 
+/** Default cap on model turns per agent; testing every field of an area takes many. */
+export const DEFAULT_MAX_TURNS = 80;
+
 export interface RunConfig {
   /** Address of the application under test, e.g. http://localhost:3000 */
   url: string;

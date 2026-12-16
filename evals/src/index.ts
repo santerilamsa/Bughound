@@ -11,7 +11,7 @@
  *          --judge-model <id>             default claude-haiku-5-5
  *          --rejudge                      throw away saved verdicts
  */
-import { claudeCodeAgents, claudeCodeCreateMessage, claudeCreateMessage, claudeVersion, createBudget, hasPrice, PROMPTS_VERSION, type RunConfig } from "@bughound/agents";
+import { claudeCodeAgents, claudeCodeCreateMessage, claudeCreateMessage, claudeVersion, createBudget, DEFAULT_MAX_TURNS, hasPrice, PROMPTS_VERSION, type RunConfig } from "@bughound/agents";
 import { openStore } from "@bughound/findings-mcp";
 import { runBugHound } from "@bughound/orchestrator";
 import { mkdirSync } from "node:fs";
@@ -38,7 +38,7 @@ const { values, positionals } = parseArgs({
     port: { type: "string", default: "4200" },
     testers: { type: "string", default: "2" },
     attempts: { type: "string", default: "2" },
-    "max-turns": { type: "string", default: "40" },
+    "max-turns": { type: "string", default: String(DEFAULT_MAX_TURNS) },
     model: { type: "string", default: process.env.BUGHOUND_MODEL ?? "claude-haiku-5-5" },
     effort: { type: "string", default: "high" },
     budget: { type: "string", default: process.env.BUGHOUND_BUDGET ?? "0.50" },
