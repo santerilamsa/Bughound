@@ -22,8 +22,6 @@ Neljä eval-ajoa 16.12.2026: Claude Haiku 5.5, promptit v3, enintään 80 kierro
 
 Kahdessa ajossa kolmesta agentit löysivät kaikki bugit, myös molemmat vaikeat. Ajojen välinen hajonta on silti suuri, joten yksittäinen ajo ei kerro paljon. Puhtaassa kaupassa jokainen löydös on väärä hälytys: agentit raportoivat esimerkiksi tiukempia lomaketarkistuksia ja käytettävyyshuomioita bugeina. Keskiarvon perässä on keskihajonta prosenttiyksikköinä. Precision ja recall on laskettu raportoijan yhdistämistä löydöksistä.
 
-Ajot tehtiin Claude-tilauksella (`--runner claude-code`), joten hinta on laskennallinen. Yksi ajo kulutti Pro-tilauksen viiden tunnin kiintiöstä noin 2–9 % ja viikkokiintiöstä alle 1 %. Tallennetut ajot ovat kansiossa [`evals/results/`](evals/results/).
-
 ## Miten se toimii
 
 ```mermaid
@@ -51,16 +49,3 @@ flowchart LR
 ## Tekniikat
 
 TypeScript (pnpm workspaces) · Next.js · Model Context Protocol · Playwright · Claude API · SQLite + Drizzle · Tailwind CSS + shadcn/ui · Vitest
-
-
-
-## Seuraavaksi
-
-* Live-ajo-näkymä kytketään oikeisiin ajoihin (Server-Sent Events).
-* Hallintapaneeliin tulevat näkymät aiemmille ajoille ja eval-tuloksille.
-* Vähemmän vääriä hälytyksiä: testaajat raportoivat nyt myös käytettävyyshuomioita bugeina.
-* Työkalukuvausten eri versioiden vertailu evaleilla.
-
-## Tekijä
-
-[santerilamsa](https://github.com/santerilamsa)
