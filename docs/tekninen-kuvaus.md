@@ -1,0 +1,129 @@
+# BugHound – tekninen kuvaus
+
+Yksityiskohdat osista, jotka [README](../README.md) esittelee lyhyesti.
+
+Selaintestit (`pnpm e2e`) tarvitsevat ensimmäisellä kerralla Chromiumin: `pnpm --filter @bughound/bugikauppa exec playwright install chromium`.
+
+## Istutetut bugit
+
+Bugikauppaan on istutettu kahdeksan bugia, jotka ovat eritasoisia (helppo, keskitaso, vaikea) ja jakautuvat hakuun, tuotesivulle, ostoskoriin, kassalle ja tilaukseen. Jokainen on oman lippunsa takana tiedostossa [`bugs.config.ts`](../apps/bugikauppa/src/bugs.config.ts), ja kaikki ovat oletuksena pois päältä.
+
+```sh
+pnpm dev:bugit    # kauppa kaikki bugit päällä: http://localhost:3000
+```
+
+Yksittäisen bugin saa päälle tiedostolla `apps/bugikauppa/.env.local` (esim. `NEXT_PUBLIC_BUG_DISCOUNT_STACKS=1`) ja käynnistämällä `pnpm dev` uudelleen.
+
+E2E-testit ajetaan kahta buildia vastaan: puhdas kauppa (kaikki testit menevät läpi) ja kauppa, jossa kaikki bugit ovat päällä (jokainen bugi todistetusti näkyy selaimessa). Liput korvautuvat buildissa vakioilla, joten lippujen nimet eivät päädy selaimelle eikä agentti voi lukea niitä sivun koodista. Evalien vastausavain on tiedostossa `evals/src/bugs.ts`, eikä sitä koskaan anneta agenteille.
+
+## Löydösten MCP-palvelin
+
+`packages/findings-mcp` on agenttien yhteinen muisti: suunnittelija tallentaa testisuunnitelman, testaajat hakevat oman alueensa ja raportoivat bugit.
+
+| Työkalu | Mitä tekee |
+| --- | --- |
+| `save_test_plan` | Tallentaa ajon testisuunnitelman alueineen |
+| `get_test_plan` | Hakee koko suunnitelman tai yhden alueen |
+| `save_report` | Vain raportoijalle: ryhmittelee saman bugin löydökset raportiksi |
+| `create_finding` | Tallentaa bugin: vakavuus, osoite, toistovaiheet, odotettu ja todellinen tulos |
+| `list_findings` | Listaa ajon löydökset, jotta samaa bugia ei raportoida kahdesti |
+
+Orkestroija käynnistää jokaiselle agentille oman palvelinprosessin (stdio) ja antaa ajon ja agentin tunnisteen ympäristömuuttujina, joten agentti ei voi kirjoittaa toisen ajon tietoihin. Prosessit jakavat saman SQLite-tiedoston. Työkalukuvaukset ovat yhdessä tiedostossa (`src/descriptions.ts`) ja versioitu: jokainen löydös tallentaa, millä kuvausversiolla se tehtiin, jotta evaleissa voi verrata versioita.
+
+## Agentit
+
+`packages/agents` sisältää agenttisilmukan: malli pyytää työkaluja, silmukka ajaa ne MCP:n kautta ja palauttaa tulokset, kunnes agentti on valmis. Jokainen agentti saa oman selaimen (Playwright MCP, eristetty profiili) ja oman findings-palvelimensa.
+
+* **Suunnittelija** käy jokaisen käyttäjäpolun loppuun asti ja tallentaa testisuunnitelman, jossa on 3–6 aluetta. Jokainen sivu, lomake ja syötekenttä kuuluu johonkin alueeseen.
+* **Testaajat** tutkivat kukin omaa aluettaan rinnakkain: kentät kelvollisilla ja kelvottomilla arvoilla, polut loppuun asti. Lopuksi ne kertovat, mitä jäi testaamatta, ja raportoivat bugit.
+* **Raportoija** yhdistää lopuksi samaa bugia koskevat löydökset. Alkuperäiset löydökset säilyvät, ja työkalu hylkää raportin, joka hukkaa tai keksii löydöksen.
+
+Kierrosraja (`--max-turns`, oletus 80) pysäyttää eksyneen agentin. Promptit ovat versioituja (`src/prompts.ts`), ja jokainen eval-ajo tallentaa version.
+
+Silmukka on kirjoitettu itse (ei SDK:n tool runneria), jotta jokaisesta työkalukutsusta syntyy tapahtuma hallintapaneelin aikajanalle. Kustannus lasketaan joka kierrokselta, ja keskustelu välimuistitetaan (prompt caching), joten pitkässä ajossa maksetaan täysi hinta vain uusista tokeneista.
+
+## Orkestroija
+
+`packages/orchestrator` pilkkoo ajon töiksi: ensin suunnittelija, sitten yksi testaajatyö jokaista testisuunnitelman aluetta kohden. Työt kulkevat tehtäväjonon kautta:
+
+* **Workerit:** `--testers` kertoo, montako testaajaa ajetaan yhtä aikaa. Kaikki alueet testataan, ja loput odottavat jonossa vuoroaan.
+* **Uudelleenyritykset:** kaatunut agentti (esim. selain tai MCP-palvelin kaatui) yritetään uudelleen kasvavalla viiveellä (1 s, 2 s, 4 s …), enintään `--attempts` kertaa.
+* **Dead letter queue:** jos testaaja kaatuu joka yrityksellä, se kirjataan epäonnistuneeksi ja muut jatkavat. Jos suunnittelija ei saa tallennettua testisuunnitelmaa, koko ajo epäonnistuu, koska testattavaa ei ole.
+
+Ajon hintaan lasketaan jokainen yritys, myös kaatuneet: kaatuessaankin agentti kertoo, mitä sen jo tehdyt kierrokset maksoivat. Loppuyhteenveto näyttää erikseen, paljonko kaatuneet yritykset maksoivat.
+
+Jono on toistaiseksi muistissa, koska yksi ajo elää yhdessä prosessissa. Jokaisesta jonon vaiheesta syntyy tapahtuma, jonka hallintapaneeli voi myöhemmin näyttää.
+
+Kokeile (maksaa API-kutsuja):
+
+```sh
+ant auth login        # tai ANTHROPIC_API_KEY tiedostoon .env
+pnpm dev:bugit        # kauppa bugit päällä portissa 3000
+pnpm agents --url http://localhost:3000 --testers 2 --model claude-haiku-5-5 --budget 0.20
+```
+
+`--budget` (oletus 0,50 $) on koko ajon yhteinen kattohinta: jokainen agentti tarkistaa sen ennen jokaista kierrosta, ja jonossa odottavat testaajat jäävät käynnistämättä, kun budjetti on käytetty. Ajo voi ylittää katon enintään yhden kierroksen verran jokaista samaan aikaan käynnissä olevaa agenttia kohden. Halvin malli on Claude Haiku 5.5 (0,10 $ / 0,50 $ miljoonalta tokenilta, yli 100 000 tokenin prompteissa viisinkertainen).
+
+## Evalit
+
+`evals/` mittaa, kuinka hyvin ajo onnistui, vertaamalla löydöksiä istutettuihin bugeihin.
+
+```sh
+pnpm eval run --budget 0.50   # rakentaa kaupan bugit päällä, ajaa agentit ja pisteyttää (maksaa API-kutsuja)
+pnpm eval score               # pisteyttää viimeisimmän tallennetun ajon ilman API-kutsuja
+```
+
+`--bugs all|none|BUG_A,BUG_B` valitsee päällä olevat bugit. Ajo, jossa bugeja ei ole (`none`), mittaa väärät hälytykset. Eval-kauppa käynnistyy omaan porttiinsa (4200), ja jokainen lippu asetetaan erikseen, joten `.env.local` ei voi muuttaa tulosta.
+
+| Mittari | Mitä tarkoittaa |
+| --- | --- |
+| recall | kuinka monta päällä olevista bugeista löytyi (myös vaikeustasoittain) |
+| precision | kuinka moni löydös kuvaa oikeaa istutettua bugia |
+| päällekkäisiä | löydökset bugista, joka oli jo raportoitu |
+| hinta | agenttien API-kustannus; tuomarin hinta erikseen |
+
+Luvut lasketaan sekä testaajien löydöksistä että raportoijan ryhmistä, joten nähdään, parantaako vai huonontaako raportoija tulosta: kahden eri bugin yhdistäminen laskee raportin recallia.
+
+**Tuomari** päättää, mitä bugia kukin löydös kuvaa. `run` käyttää oletuksena mallia (`--judge-model`, oletus Claude Haiku 5.5), `score` ihmistä: se kirjoittaa tiedoston `judgments.json`, johon tuomiot täytetään käsin. Mallin tuomiot menevät samaan tiedostoon, joten ne voi tarkistaa, korjata ja pisteyttää uudelleen.
+
+Jokaisesta ajosta tallentuu kansioon `evals/results/<ajo>/` asetukset ja löydökset (`run.json`), tuomiot (`judgments.json`) ja tulos (`score.json`).
+
+### Evalit Claude-tilauksella
+
+`--runner claude-code` ajaa samat agentit Claude Coden headless-tilassa (`claude -p`), joten erillistä API-laskua ei synny. Ajo kuluttaa tilauksen käyttörajaa.
+
+```sh
+claude auth login                                  # kerran, vaatii Claude Coden komentoriviversion
+pnpm eval run --runner claude-code --budget 2.00
+```
+
+Promptit, tehtävät ja MCP-palvelimet ovat samat kuin API-ajossa. Agentilta on kytketty pois tiedostot, komentorivi, verkko ja käyttäjän omat asetukset, se käynnistetään tyhjässä kansiossa repon ulkopuolella, eikä API-avainta anneta sille. Myös tuomari ajetaan tilauksella. Claude Coden oma runko mallin ympärillä on erilainen kuin BugHoundin silmukka, joten tuloksia ei saa verrata API-ajoihin; `run.json` kertoo, kumpi ajo oli. Hinnat ovat tilauksella laskennallisia. Jos `claude` ei ole polulla, anna sen sijainti muuttujassa `CLAUDE_BIN`.
+
+## Ilmainen demo Claude Codella
+
+Ilman API-maksuja agenttina voi käyttää Claude Codea omalla Claude-tilauksella. Se saa samat työkalut kuin BugHoundin testaajat: oman findings-palvelimen ja Playwright MCP:n selaimen.
+
+```sh
+pnpm dev:bugit    # kauppa bugit päällä
+pnpm demo         # luo kansion ../bughound-demo ja uuden ajon
+```
+
+Avaa kansio `../bughound-demo` Claude Codessa (työpöytäsovellus tai `claude` terminaalissa), hyväksy MCP-palvelimet ja kirjoita "Aloita testaus". Selainikkunasta näkee, mitä testaaja tekee. Löydökset näkee komennolla `pnpm findings`.
+
+Demokansio on tarkoituksella repon ulkopuolella: Claude Code lukee kaikki yläkansioiden CLAUDE.md-tiedostot, ja repon dokumentaatio kertoo bugeista. Kansion asetukset estävät myös tiedostojen lukemisen ja komentorivin, joten testaaja näkee kaupan vain selaimen kautta. Tämä on demo, ei eval: oikeat mittaukset tehdään `pnpm agents`-ajoilla, joissa malli, prompti ja kustannus ovat hallinnassa.
+
+## Hallintapaneeli
+
+`apps/dashboard` näyttää ajon, kun se etenee. Ensimmäinen neljästä näkymästä, **Live-ajo**, on valmis esimerkkidatalla:
+
+* jokaisella agentilla on oma kaistansa yhteisellä aikajanalla, jossa näkyvät työkalukutsut, virheet ja löydökset
+* tapahtumaloki kertoo, mitä kukin agentti teki; kaistaa klikkaamalla näkee vain yhden agentin
+* löydös ilmestyy korttina, kun findings-palvelin on hyväksynyt sen
+* kuvakaappauksille on paikat; itse kuvat tulevat näkyviin, kun näkymä kytketään oikeaan ajoon
+
+Näkymä rakentuu pelkästään agenttien `AgentEvent`- ja jonon `QueueEvent`-tapahtumista (sekä niiden aikaleimasta), joten esimerkkidatan tilalle voi kytkeä SSE-virran muuttamatta komponentteja.
+
+```sh
+pnpm dev    # hallintapaneeli: http://localhost:3001
+```
+
