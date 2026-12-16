@@ -55,19 +55,7 @@ flowchart LR
 
 TypeScript (pnpm workspaces) · Next.js · Model Context Protocol · Playwright · Claude API · SQLite + Drizzle · Tailwind CSS + shadcn/ui · Vitest
 
-## Käynnistys
 
-Vaatii Node 24+ ja pnpm 12.
-
-```sh
-pnpm install
-pnpm dev                                    # kauppa :3000, hallintapaneeli :3001
-pnpm test && pnpm e2e                       # yksikkö- ja selaintestit
-pnpm eval run --runner claude-code          # eval-ajo Claude-tilauksella
-pnpm eval score                             # pisteyttää tallennetun ajon ilmaiseksi
-```
-
-Kaikki komennot ja asetukset: [tekninen kuvaus](docs/tekninen-kuvaus.md).
 
 ## Seuraavaksi
 
