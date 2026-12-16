@@ -1,0 +1,247 @@
+{
+  "runId": "eval-2026-12-16T14-11-03-913Z",
+  "bugs": [],
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 2,
+    "maxTurns": 80,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "costUsd": 0.29747060999999997,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 3239
+  },
+  "findings": [
+    {
+      "id": 52,
+      "runId": "eval-2026-12-16T14-11-03-913Z",
+      "agentId": "tester-product-detail",
+      "title": "Double-clicking \"Lisää koriin\" adds two units while status says 1 kpl",
+      "severity": "medium",
+      "url": "http://localhost:4200/tuotteet/leikkuulauta",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/leikkuulauta in a fresh browser (cart empty).",
+        "Leave the Määrä field at its default value 1.",
+        "Double-click the 'Lisää koriin' button once.",
+        "Look at the cart badge in the header and the status message under the button.",
+        "Open http://localhost:4200/ostoskori and read the Leikkuulauta quantity."
+      ],
+      "expected": "One double-click adds exactly the quantity shown in the field (1 unit). The badge and cart line show 1 and the status says 'Lisätty koriin: 1 kpl'.",
+      "actual": "A single double-click adds 2 units. The header badge went up by 2 (183 -> 185 in my run, i.e. two separate add actions) and the cart line ended up with 2 more units, while the status message still says 'Lisätty koriin: 1 kpl'. The same happened on Retkipullo: the cart line ended up with 2 extra units after one double-click, though the status said 1 kpl. The button is not guarded against a second click before it is disabled.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T14:13:50.290Z"
+    },
+    {
+      "id": 53,
+      "runId": "eval-2026-12-16T14-11-03-913Z",
+      "agentId": "tester-cart",
+      "title": "Free-shipping threshold is checked after the discount, so the cart shows subtotal over 50 € but still charges delivery",
+      "severity": "medium",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser (cart empty).",
+        "Set Määrä to 2 and click 'Lisää koriin'.",
+        "Open http://localhost:4200/tuotteet/leikkuulauta, leave Määrä at 1 and click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori. Summary shows Välisumma 50,30 €, Toimitus Ilmainen, Yhteensä 50,30 €.",
+        "In Alennuskoodi enter TERVE10 and click 'Käytä'.",
+        "Read the summary."
+      ],
+      "expected": "Subtotal 50,30 € is at or above 50,00 €, so delivery should be free (as it was before the code was applied). Either the threshold uses the subtotal and delivery stays free, or the message and subtotal agree with the charged delivery. Total should be 45,27 € if free delivery applies.",
+      "actual": "After TERVE10 the summary shows Välisumma 50,30 €, Alennus (TERVE10) -5,03 €, Toimitus 5,90 €, Yhteensä 51,17 €, and the text 'Tilaa vielä 4,73 € edestä, niin toimitus on ilmainen.' Delivery is charged because the threshold is applied to the discounted amount (45,27 €), while the cart displays a subtotal above 50 € and tells the customer to add 4,73 € more.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T14:15:47.573Z"
+    },
+    {
+      "id": 54,
+      "runId": "eval-2026-12-16T14-11-03-913Z",
+      "agentId": "tester-checkout-form",
+      "title": "Postal code with 6 digits passes validation on checkout",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/kassa in a fresh browser with at least one product in the cart.",
+        "Type 123456 into the Postinumero field.",
+        "Leave the other required fields empty (or fill them), leave the terms checkbox unticked, and click 'Vahvista tilaus'.",
+        "Read the Postinumero field's message area.",
+        "Repeat with 100000 in the Postinumero field."
+      ],
+      "expected": "A six-digit value is not a valid Finnish postal code. The field should show a message such as 'Postinumerossa on 5 numeroa.' (the same message shown for 4-digit input like 1234), and the form should not accept it.",
+      "actual": "For 123456 and 100000 no error message is shown under Postinumero and the field is not marked invalid. Only the empty-field and 4-digit cases show messages. 5-digit input such as 00100 and 12345 is accepted, but so are 6-digit values, so an invalid postal code can get through the form.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T14:15:59.902Z"
+    },
+    {
+      "id": 55,
+      "runId": "eval-2026-12-16T14-11-03-913Z",
+      "agentId": "tester-checkout-form",
+      "title": "Checkout accepts malformed email addresses such as a@b..fi and a@-b.fi",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/kassa in a fresh browser with at least one product in the cart.",
+        "Type a@b..fi into the Sähköposti field.",
+        "Leave the other required fields empty and leave the terms checkbox unticked, then click 'Vahvista tilaus'.",
+        "Check whether the Sähköposti field shows an error message.",
+        "Repeat with a@-b.fi and a@b.fi. (trailing dot)."
+      ],
+      "expected": "Addresses with an empty domain label (a@b..fi), a domain label starting with a hyphen (a@-b.fi) or a trailing dot (a@b.fi.) are not valid email addresses. The field should show 'Anna sähköposti muodossa nimi@esimerkki.fi.' just as it does for a@b and a@@b.fi.",
+      "actual": "No error is shown for a@b..fi, a@-b.fi or a@b.fi. The Sähköposti field is not marked invalid, so these addresses pass validation. Other malformed addresses (abc, a@b, a@localhost, a@@b.fi, a@b,fi) are correctly refused.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T14:16:01.694Z"
+    },
+    {
+      "id": 56,
+      "runId": "eval-2026-12-16T14-11-03-913Z",
+      "agentId": "tester-checkout-form",
+      "title": "Checkout form values are lost when the user goes to the cart and back",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser and click 'Lisää koriin'.",
+        "Open http://localhost:4200/kassa (the cart badge shows 1).",
+        "Type Liisa Virtanen in Nimi, liisa@example.fi in Sähköposti, Kauppakatu 3 in Katuosoite, 33100 in Postinumero and Tampere in Postitoimipaikka.",
+        "Click the 'Muokkaa ostoskoria' link in the summary panel to open /ostoskori.",
+        "Click 'Siirry kassalle' on the cart page to return to /kassa.",
+        "Read the Toimitustiedot fields."
+      ],
+      "expected": "The details the user typed are still in the form after returning from the cart, because the user only changed page to check the cart and has not submitted anything.",
+      "actual": "All five fields are empty again on /kassa. Using browser Back after visiting the cart also shows empty fields. The user must retype the whole delivery form after every visit to the cart.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T14:16:03.646Z"
+    },
+    {
+      "id": 57,
+      "runId": "eval-2026-12-16T14-11-03-913Z",
+      "agentId": "tester-checkout-form",
+      "title": "Postal codes 00000 and 00099 accepted, outside the Finnish postal code range",
+      "severity": "low",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/kassa in a fresh browser with at least one product in the cart.",
+        "Type 00000 into the Postinumero field.",
+        "Leave the other required fields empty and leave the terms checkbox unticked, then click 'Vahvista tilaus'.",
+        "Read the Postinumero field and check whether it is marked invalid.",
+        "Repeat with 00099."
+      ],
+      "expected": "Finnish postal codes run from 00100 upward, so 00000 and 00099 are not valid codes. The field should show the postal code error as it does for 4-digit input.",
+      "actual": "Neither 00000 nor 00099 produces an error. The Postinumero field is not marked invalid. Only the digit count is checked, not whether the code is in the valid range.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T14:16:12.952Z"
+    },
+    {
+      "id": 58,
+      "runId": "eval-2026-12-16T14-11-03-913Z",
+      "agentId": "tester-checkout-form",
+      "title": "Field error messages stay visible after the field is fixed, until the form is submitted again",
+      "severity": "low",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/kassa in a fresh browser with at least one product in the cart.",
+        "Click 'Vahvista tilaus' with all fields empty. The messages 'Nimi on pakollinen.' and the others appear.",
+        "Type Matti Meikäläinen in the Nimi field.",
+        "Look at the Nimi field and its message, without clicking the button again."
+      ],
+      "expected": "Once the Nimi field has a value, its error 'Nimi on pakollinen.' and the invalid marking are removed, so the user can see that the field is now fine.",
+      "actual": "'Nimi on pakollinen.' and the invalid marking stay on the Nimi field, and the same is true for every other field that was filled in. The errors go away only after the button is clicked again. The alert 'Tarkista lomakkeen tiedot.' also stays until then.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T14:16:14.637Z"
+    },
+    {
+      "id": 59,
+      "runId": "eval-2026-12-16T14-11-03-913Z",
+      "agentId": "tester-order-confirmation",
+      "title": "Long name without spaces overflows the delivery address box on the order confirmation page",
+      "severity": "low",
+      "url": "http://localhost:4200/kassa/valmis?tilaus=BK-4DE74835",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser and click 'Lisää koriin' (Määrä 1).",
+        "Open http://localhost:4200/kassa.",
+        "Type 'AbAbAbAb...' (the string 'Ab' repeated 50 times, exactly 100 characters, no spaces) in Nimi.",
+        "Fill Sähköposti 'pitka@example.com', Katuosoite 'Pitkakatu 1', Postinumero '00100', Postitoimipaikka 'Helsinki' and tick 'Hyväksyn toimitusehdot'.",
+        "Click 'Vahvista tilaus'.",
+        "On the confirmation page, look at the Toimitusosoite block and measure the name line."
+      ],
+      "expected": "The 100-character name wraps or is contained inside the Toimitusosoite box, so the text stays within the card like the other address lines.",
+      "actual": "The name is shown as one unbroken line of 100 characters. It does not wrap: the text element is about 610 px wide but its text is about 986 px wide, so the text runs past the edge of the address box (overflow is visible, not clipped). No page-level horizontal scroll appears. The name is accepted (100 characters is the allowed maximum), so the overflow happens for any long word without spaces.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T14:20:03.366Z"
+    }
+  ],
+  "report": {
+    "runId": "eval-2026-12-16T14-11-03-913Z",
+    "summary": "Eight findings, each a distinct bug, none duplicated. Five are medium severity: the free-shipping threshold is checked after the discount, so customers are charged delivery on carts over 50 €; a double-click on \"Lisää koriin\" adds two units while the status says 1 kpl; checkout form values are lost when the user visits the cart and returns; a 6-digit postal code passes validation; and malformed email addresses such as a@b..fi and a@-b.fi pass validation. Three are low severity: postal codes 00000 and 00099 are accepted outside the Finnish range; field errors stay visible after the field is fixed until the form is resubmitted; and a 100-character unbroken name overflows the address box on the confirmation page. The most important are the shipping charge and the double-add, since both affect what the customer pays or receives.",
+    "bugs": [
+      {
+        "title": "Free-shipping threshold is checked after the discount, so delivery is charged on carts with a subtotal over 50 €",
+        "severity": "medium",
+        "findingIds": [
+          53
+        ]
+      },
+      {
+        "title": "Double-clicking 'Lisää koriin' adds two units while the status says 1 kpl",
+        "severity": "medium",
+        "findingIds": [
+          52
+        ]
+      },
+      {
+        "title": "Checkout form values are lost when the user goes to the cart and back",
+        "severity": "medium",
+        "findingIds": [
+          56
+        ]
+      },
+      {
+        "title": "Postal code with 6 digits passes checkout validation",
+        "severity": "medium",
+        "findingIds": [
+          54
+        ]
+      },
+      {
+        "title": "Checkout accepts malformed email addresses such as a@b..fi, a@-b.fi and a@b.fi.",
+        "severity": "medium",
+        "findingIds": [
+          55
+        ]
+      },
+      {
+        "title": "Postal codes 00000 and 00099 accepted, outside the Finnish postal code range",
+        "severity": "low",
+        "findingIds": [
+          57
+        ]
+      },
+      {
+        "title": "Field error messages stay visible after the field is fixed, until the form is submitted again",
+        "severity": "low",
+        "findingIds": [
+          58
+        ]
+      },
+      {
+        "title": "Long name without spaces overflows the delivery address box on the order confirmation page",
+        "severity": "low",
+        "findingIds": [
+          59
+        ]
+      }
+    ],
+    "agentId": "reporter",
+    "descriptionsVersion": "v2",
+    "updatedAt": "2026-12-16T15:05:07.529Z"
+  }
+}

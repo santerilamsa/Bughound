@@ -1,0 +1,437 @@
+{
+  "runId": "eval-2026-12-16T13-41-29-717Z",
+  "bugs": [
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+    "BUG_DISCOUNT_STACKS",
+    "BUG_NEGATIVE_QUANTITY",
+    "BUG_STOCK_NOT_ENFORCED",
+    "BUG_CART_COUNT_LINES",
+    "BUG_SEARCH_CASE_SENSITIVE",
+    "BUG_POSTAL_CODE_4_DIGITS",
+    "BUG_ORDER_LOSES_DISCOUNT"
+  ],
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 2,
+    "maxTurns": 80,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "costUsd": 0.21070771,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 451
+  },
+  "findings": [
+    {
+      "id": 13,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-product-detail",
+      "title": "Adding more than stock (26 of 25) to cart is accepted on product page",
+      "severity": "high",
+      "url": "http://localhost:4200/tuotteet/kahvimuki",
+      "steps": [
+        "Open http://localhost:4200/ostoskori and make sure the cart is empty (if not, click Poista).",
+        "Open http://localhost:4200/tuotteet/kahvimuki. The page shows 'Varastossa 25 kpl'.",
+        "Set the 'Määrä' spinbutton to 26.",
+        "Click 'Lisää koriin'."
+      ],
+      "expected": "The add is refused (or capped at 25) with a message that the quantity exceeds the stock; the cart does not contain more than 25 Kahvimuki.",
+      "actual": "The status message says 'Lisätty koriin: 26 kpl' and the cart badge shows 1 tuote. The cart page shows Kahvimuki with quantity 26 (it was marked 'Enintään 25 kpl') and a line total of 335,40 €, more than the 25 pcs in stock.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:43:08.079Z"
+    },
+    {
+      "id": 14,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-catalog-search",
+      "title": "Product search is case-sensitive, so lowercase or uppercase queries miss matching products",
+      "severity": "high",
+      "url": "http://localhost:4200/tuotteet",
+      "steps": [
+        "Open http://localhost:4200/tuotteet (fresh browser).",
+        "Type 'kahvimuki' (all lowercase) in the 'Hae tuotteita' search box and press Enter (or click 'Hae').",
+        "Observe the result. Then clear the box, type 'Kahvimuki' (capital K) and click 'Hae'.",
+        "Type 'muki' (lowercase) and click 'Hae', then type 'Muki' and click 'Hae'.",
+        "Type 'TEEPANNU' and click 'Hae'; then type 'teepannu' and click 'Hae'."
+      ],
+      "expected": "Search is case-insensitive: 'kahvimuki', 'Kahvimuki' and 'KAHVIMUKI' all return the Kahvimuki product with the count '1 tuote'. 'Muki', 'muki' and 'TEEPANNU', 'teepannu' all return their products.",
+      "actual": "'kahvimuki' returns 'Ei hakua vastaavia tuotteita.' (no products). 'Kahvimuki' returns '1 tuote' (Kahvimuki). 'Muki' returns no products while 'muki' returns Kahvimuki. 'TEEPANNU' returns no products while 'teepannu' returns Teepannu. Also 'retki' returns only Istuinalusta (matched via its description 'Kevyt retki-istuinalusta') and not Retkipullo, whose name starts with a capital R. The search only matches when the case of the query equals the case of the product name.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:43:39.755Z"
+    },
+    {
+      "id": 15,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-catalog-search",
+      "title": "Search fails to match Finnish ä/ö typed in decomposed (NFD) Unicode form",
+      "severity": "low",
+      "url": "http://localhost:4200/tuotteet",
+      "steps": [
+        "Open http://localhost:4200/tuotteet in a fresh browser.",
+        "In the 'Hae tuotteita' search box, type 'Pöytälamppu' (the ö and ä written as o + combining diaeresis, as macOS file names or some keyboards produce), then click 'Hae'.",
+        "Clear the box, type 'Pöytälamppu' (precomposed ö and ä) and click 'Hae'."
+      ],
+      "expected": "Both spellings find the product Pöytälamppu, since they render identically and the search should normalise Unicode before matching.",
+      "actual": "The decomposed spelling returns 'Ei hakua vastaavia tuotteita.' (no products). The precomposed spelling returns '1 tuote' (Pöytälamppu).",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:44:17.120Z"
+    },
+    {
+      "id": 16,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-product-detail",
+      "title": "Cart badge counts product lines, not units (1 tuote shown for 2 pcs of one product)",
+      "severity": "medium",
+      "url": "http://localhost:4200/tuotteet/kahvimuki",
+      "steps": [
+        "Open http://localhost:4200/ostoskori in a fresh browser (cart empty).",
+        "Open http://localhost:4200/tuotteet/kahvimuki.",
+        "Set 'Määrä' to 3 and click 'Lisää koriin'. Status shows 'Lisätty koriin: 3 kpl'.",
+        "Look at the header cart link 'Ostoskori, N tuotetta' and its badge.",
+        "Open the cart page and read the Määrä value for Kahvimuki."
+      ],
+      "expected": "The header badge shows the total number of items in the cart (3 pieces, 'Ostoskori, 3 tuotetta'), matching the quantities in the cart.",
+      "actual": "The header shows 'Ostoskori, 1 tuote' with badge '1', while the cart page shows Kahvimuki with quantity 3. With two different products (Muistikirja x2 and Leikkuulauta x1, 3 pieces in total) the badge shows 'Ostoskori, 2 tuotetta'. The badge counts distinct product lines rather than pieces.\"}",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:44:17.746Z"
+    },
+    {
+      "id": 17,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-catalog-search",
+      "title": "Invalid or non-matching kategoria URL parameter leaves category select blank instead of Kaikki",
+      "severity": "low",
+      "url": "http://localhost:4200/tuotteet?kategoria=xyz",
+      "steps": [
+        "Open http://localhost:4200/tuotteet?kategoria=xyz in a fresh browser.",
+        "Look at the 'Kategoria' combobox and the result count.",
+        "Open http://localhost:4200/tuotteet?kategoria=Keitti%C3%B6 (capital K is wrong case of 'keittiö') and compare."
+      ],
+      "expected": "An unknown category is ignored or rejected: the combobox shows 'Kaikki' and all 8 products are listed (or the category value is normalised, e.g. 'keittiö' selects Keittiö).",
+      "actual": "The combobox is blank (no option selected, not 'Kaikki') and the page shows 'Ei hakua vastaavia tuotteita.' with no products, as if a filter matched nothing. The same happens for ?kategoria=Keittiö, so the category parameter is also case-sensitive and the UI state does not match the filter shown.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:44:18.818Z"
+    },
+    {
+      "id": 18,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-product-detail",
+      "title": "Prices of 1000 euro and more shown without thousands separator (e.g. 1625,40 €)",
+      "severity": "low",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser (cart empty).",
+        "Set 'Määrä' to 126 and click 'Lisää koriin' (the stock limit is not enforced, so this is accepted).",
+        "Open http://localhost:4200/ostoskori.",
+        "Read the Yhteensä cell for Kahvimuki and the Välisumma / Yhteensä values in the summary."
+      ],
+      "expected": "Amounts of 1000 € and more use a space as thousands separator in Finnish formatting, e.g. '1 625,40 €' (and the same in the totals).",
+      "actual": "The line total and the summary show '1625,40 €' with no thousands separator. Other values in the same cart are also unseparated (e.g. '2990000000059,80 €' for a larger test quantity).\"}",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:44:20.811Z"
+    },
+    {
+      "id": 19,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-cart",
+      "title": "Cart accepts negative quantity, giving negative line total and total (-7,00 €)",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser and click 'Lisää koriin' with Määrä 1.",
+        "Open http://localhost:4200/ostoskori.",
+        "In the 'Määrä: Kahvimuki' spinbutton, enter -1 (fill the field and move focus away or press Enter).",
+        "Read the row total and the Yhteenveto panel. Reload the page."
+      ],
+      "expected": "Negative quantities are refused (the field is reset to 1, or a message says the quantity must be at least 1). Line total and totals never become negative.",
+      "actual": "The quantity -1 is accepted and kept after reload. The row total shows '-12,90 €', Välisumma shows '-12,90 €', and Yhteensä shows '-7,00 €' (-12,90 + 5,90). The free-shipping hint shows 'Tilaa vielä 62,90 € edestä'.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:44:55.693Z"
+    },
+    {
+      "id": 20,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-checkout-form",
+      "title": "Checkout accepts 4-digit postal code (Postinumero) without error",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser and click 'Lisää koriin'.",
+        "Open http://localhost:4200/kassa.",
+        "Fill Nimi 'Matti Meikäläinen', Sähköposti 'matti@example.com', Katuosoite 'Mannerheimintie 1', Postinumero '1234', Postitoimipaikka 'Helsinki'. Leave 'Hyväksyn toimitusehdot' unchecked.",
+        "Click 'Vahvista tilaus'.",
+        "Observe the Postinumero field and its messages.",
+        "For comparison, clear Postinumero, type '123' and click 'Vahvista tilaus' again."
+      ],
+      "expected": "Finnish postal codes are exactly 5 digits, so '1234' is refused with the message 'Postinumerossa on 5 numeroa.' (as shown for '123'). The only remaining error should be the unchecked terms checkbox when the other fields are valid.",
+      "actual": "With '1234' the Postinumero field is not marked invalid and shows no error message. The only error left is 'Hyväksy toimitusehdot jatkaaksesi.', so the 4-digit postal code passes validation. With '123' the message 'Postinumerossa on 5 numeroa.' is shown.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:45:16.405Z"
+    },
+    {
+      "id": 21,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-cart",
+      "title": "Cart accepts quantity above stock (13 of 12 Leikkuulauta) and charges for it, despite 'Enintään 12 kpl' hint",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/leikkuulauta in a fresh browser (cart empty). The page shows 'Varastossa 12 kpl'.",
+        "Set 'Määrä' to 2 and click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori.",
+        "In the 'Määrä: Leikkuulauta' spinbutton, enter 13 and press Tab.",
+        "Read the cell next to the spinbutton, the Yhteensä cell and the Yhteenveto panel."
+      ],
+      "expected": "The quantity above the stock (12) is refused or capped at 12, with a message; the line total and Välisumma do not include more than 12 pieces.",
+      "actual": "The quantity 13 is accepted. The row shows the warning 'Enintään 12 kpl' next to the field, but the line total is '318,50 €' (13 x 24,50) and Välisumma and Yhteensä show '318,50 €' with free shipping. The cart therefore contains more pieces than are in stock.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:45:31.866Z"
+    },
+    {
+      "id": 22,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-checkout-form",
+      "title": "Checkout email validation accepts a double dot in the domain (matti@example..com)",
+      "severity": "low",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser and click 'Lisää koriin'.",
+        "Open http://localhost:4200/kassa.",
+        "Fill Nimi 'Matti Meikäläinen', Sähköposti 'matti@example..com', Katuosoite 'Mannerheimintie 1', Postinumero '00100', Postitoimipaikka 'Helsinki'. Leave 'Hyväksyn toimitusehdot' unchecked.",
+        "Click 'Vahvista tilaus'.",
+        "Observe the Sähköposti field and its messages.",
+        "For comparison, type 'matti@example' in Sähköposti and click 'Vahvista tilaus' again."
+      ],
+      "expected": "'matti@example..com' is not a valid email address (empty label between the dots). The field should be marked invalid with 'Anna sähköposti muodossa nimi@esimerkki.fi.', as it is for 'matti@@example.com' and 'matti@example'.",
+      "actual": "No email error is shown and the Sähköposti field is not marked invalid. The only remaining error is 'Hyväksy toimitusehdot jatkaaksesi.', so the address with a double dot in the domain is accepted.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:45:35.788Z"
+    },
+    {
+      "id": 23,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-checkout-form",
+      "title": "Optional phone field shows 'Tarkista puhelinnumero.' error when left empty after being edited",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser and click 'Lisää koriin'.",
+        "Open http://localhost:4200/kassa.",
+        "Click the 'Puhelin (vapaaehtoinen)' field and type '12' (or any invalid value such as '0').",
+        "Clear the field so it is empty again.",
+        "Click the 'Katuosoite' field (move focus out of the phone field).",
+        "Observe the Puhelin field and the text under it."
+      ],
+      "expected": "Phone is optional, so an empty phone field is valid and must not show any error. The 'Tarkista puhelinnumero.' message should disappear when the field is emptied. (Submitting with an empty phone field also shows no phone error.)",
+      "actual": "The Puhelin field is empty, but it is marked invalid and shows 'Tarkista puhelinnumero.' underneath. The error from the earlier invalid value stays after the field is cleared and loses focus.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:46:11.046Z"
+    },
+    {
+      "id": 24,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-checkout-form",
+      "title": "Terms error 'Hyväksy toimitusehdot jatkaaksesi.' stays visible after the checkbox is ticked",
+      "severity": "low",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser and click 'Lisää koriin'.",
+        "Open http://localhost:4200/kassa.",
+        "Click 'Vahvista tilaus' with all fields empty. Errors appear, including 'Hyväksy toimitusehdot jatkaaksesi.' under the checkbox.",
+        "Tick the 'Hyväksyn toimitusehdot' checkbox. Do not click the button again.",
+        "Observe the checkbox and the message below it, and the 'Tarkista lomakkeen tiedot.' alert."
+      ],
+      "expected": "Once the checkbox is ticked, its error 'Hyväksy toimitusehdot jatkaaksesi.' disappears and the checkbox is no longer marked invalid (errors clear when the user corrects the field).",
+      "actual": "The checkbox is ticked but still marked invalid and 'Hyväksy toimitusehdot jatkaaksesi.' remains. The alert 'Tarkista lomakkeen tiedot.' also stays. The error is cleared only by another submit attempt.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:46:53.857Z"
+    },
+    {
+      "id": 25,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-cart",
+      "title": "Same discount code can be applied repeatedly and stacks (TERVE10 gives -20%, -40%, ... of subtotal)",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/kahvimuki in a fresh browser and click 'Lisää koriin' (Määrä 1, price 12,90 €).",
+        "Open http://localhost:4200/ostoskori.",
+        "Type 'TERVE10' in the 'Alennuskoodi' field and click 'Käytä'. The summary shows 'Alennus (TERVE10) -1,29 €'.",
+        "Without removing the code, type 'TERVE10' again in the 'Alennuskoodi' field and click 'Käytä'.",
+        "Read the 'Alennus' line, the 'Yhteensä' value and the code list above the field. Click 'Käytä' once more with 'TERVE10' and read again."
+      ],
+      "expected": "A code that is already applied is not applied twice (or is refused with a message). The discount stays at 10 % of the subtotal: Alennus -1,29 €, Yhteensä 17,51 €.",
+      "actual": "The second application adds the code again: the code list shows 'TERVE10 TERVE10 (-20 %)', Alennus shows -2,58 € and Yhteensä drops accordingly. Each further click adds another 10 %: with a 25-piece Kahvimuki cart the discount reached 'TERVE10 TERVE10 TERVE10 TERVE10 (-40 %)' with Alennus -129,00 € on a subtotal of 322,50 €, which makes the total 193,50 € instead of 290,25 €.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:47:03.868Z"
+    },
+    {
+      "id": 26,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-order-confirmation",
+      "title": "Placing an order does not reduce product stock (Varastossa stays the same)",
+      "severity": "high",
+      "url": "http://localhost:4200/kassa/valmis?tilaus=BK-7375A745",
+      "steps": [
+        "Open http://localhost:4200/tuotteet/muistikirja in a fresh browser. Note 'Varastossa 40 kpl'.",
+        "Set 'Määrä' to 2 and click 'Lisää koriin'.",
+        "Open http://localhost:4200/kassa, fill Nimi 'Matti Meikäläinen', Sähköposti 'matti@example.com', Katuosoite 'Mannerheimintie 1 B 4', Postinumero '00100', Postitoimipaikka 'Helsinki', tick 'Hyväksyn toimitusehdot' and click 'Vahvista tilaus'.",
+        "Confirmation page shows 'Kiitos tilauksestasi!' with Muistikirja × 2.",
+        "Open http://localhost:4200/tuotteet/muistikirja again and read the stock line."
+      ],
+      "expected": "After a completed order the stock is reduced by the ordered quantity: 'Varastossa 38 kpl'. The same applies to other products (e.g. Kahvimuki 25 → 20 after ordering 5), so the shop does not sell more than it has.",
+      "actual": "The stock still shows 'Varastossa 40 kpl' after the order of 2 pieces. Kahvimuki still shows 'Varastossa 25 kpl' after a 1-piece order and again after a later 4-piece order, and Kuulakärkikynä still shows 'Varastossa 100 kpl' after a 3-piece order. Orders never reduce stock, so stock is not tracked after checkout.</actual>",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:48:47.704Z"
+    },
+    {
+      "id": 27,
+      "runId": "eval-2026-12-16T13-41-29-717Z",
+      "agentId": "tester-order-confirmation",
+      "title": "Order lookup by tilaus parameter is case-sensitive: lowercase order number shows 'Tilausta ei löytynyt'",
+      "severity": "low",
+      "url": "http://localhost:4200/kassa/valmis?tilaus=bk-6593ef72",
+      "steps": [
+        "Place an order from a fresh browser: open http://localhost:4200/tuotteet/kahvimuki, click 'Lisää koriin', open http://localhost:4200/kassa, fill Nimi, Sähköposti, Katuosoite, Postinumero 00100, Postitoimipaikka Helsinki, tick 'Hyväksyn toimitusehdot' and click 'Vahvista tilaus'. Note the order number shown, e.g. BK-6593EF72.",
+        "Open http://localhost:4200/kassa/valmis?tilaus=BK-6593EF72 and confirm the order is shown.",
+        "Open http://localhost:4200/kassa/valmis?tilaus=bk-6593ef72 (same number in lowercase)."
+      ],
+      "expected": "The order number is matched regardless of letter case, so the same order is shown (or the number is normalised to uppercase).",
+      "actual": "The lowercase number shows the page 'Tilausta ei löytynyt' with 'Tarkista tilausnumero.', although the uppercase number from the same order opens correctly.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-16T13:48:52.545Z"
+    }
+  ],
+  "report": {
+    "runId": "eval-2026-12-16T13-41-29-717Z",
+    "summary": "Fifteen findings, each a distinct bug. The most serious are in the cart and checkout: a discount code can be applied repeatedly and stacks (TERVE10 reached -40%), negative quantities produce negative totals, placing an order never reduces stock, and quantities above stock are accepted both on the product page and in the cart. Search is case-sensitive, so lowercase or uppercase queries miss products. The medium issues are a cart badge that counts product lines instead of pieces, and checkout validation that accepts a 4-digit postal code and shows a stale phone error on an empty optional field. The low-severity items are cosmetic or edge-case validation problems. No findings were merged, since each has a separate root cause or code path.",
+    "bugs": [
+      {
+        "title": "Same discount code can be applied repeatedly and stacks (TERVE10 gives -20%, -40%, ...)",
+        "severity": "high",
+        "findingIds": [
+          25
+        ]
+      },
+      {
+        "title": "Cart accepts negative quantity, giving negative line total and order total",
+        "severity": "high",
+        "findingIds": [
+          19
+        ]
+      },
+      {
+        "title": "Placing an order does not reduce product stock",
+        "severity": "high",
+        "findingIds": [
+          26
+        ]
+      },
+      {
+        "title": "Product page accepts quantity above stock (26 of 25 Kahvimuki) into the cart",
+        "severity": "high",
+        "findingIds": [
+          13
+        ]
+      },
+      {
+        "title": "Cart accepts quantity above stock (13 of 12 Leikkuulauta) and charges for it",
+        "severity": "high",
+        "findingIds": [
+          21
+        ]
+      },
+      {
+        "title": "Product search is case-sensitive, so lowercase or uppercase queries miss matching products",
+        "severity": "high",
+        "findingIds": [
+          14
+        ]
+      },
+      {
+        "title": "Cart badge counts product lines, not units (1 tuote shown for 3 pcs of one product)",
+        "severity": "medium",
+        "findingIds": [
+          16
+        ]
+      },
+      {
+        "title": "Checkout accepts 4-digit postal code (Postinumero) without error",
+        "severity": "medium",
+        "findingIds": [
+          20
+        ]
+      },
+      {
+        "title": "Optional phone field shows 'Tarkista puhelinnumero.' error when left empty after being edited",
+        "severity": "medium",
+        "findingIds": [
+          23
+        ]
+      },
+      {
+        "title": "Order lookup by tilaus parameter is case-sensitive: lowercase order number shows 'Tilausta ei löytynyt'",
+        "severity": "low",
+        "findingIds": [
+          27
+        ]
+      },
+      {
+        "title": "Terms error 'Hyväksy toimitusehdot jatkaaksesi.' stays visible after the checkbox is ticked",
+        "severity": "low",
+        "findingIds": [
+          24
+        ]
+      },
+      {
+        "title": "Checkout email validation accepts a double dot in the domain (matti@example..com)",
+        "severity": "low",
+        "findingIds": [
+          22
+        ]
+      },
+      {
+        "title": "Prices of 1000 euro and more shown without thousands separator (e.g. 1625,40 €)",
+        "severity": "low",
+        "findingIds": [
+          18
+        ]
+      },
+      {
+        "title": "Invalid or non-matching kategoria URL parameter leaves category select blank instead of Kaikki",
+        "severity": "low",
+        "findingIds": [
+          17
+        ]
+      },
+      {
+        "title": "Search fails to match Finnish ä/ö typed in decomposed (NFD) Unicode form",
+        "severity": "low",
+        "findingIds": [
+          15
+        ]
+      }
+    ],
+    "agentId": "reporter",
+    "descriptionsVersion": "v2",
+    "updatedAt": "2026-12-16T13:49:12.569Z"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.001545395,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 41,
+      "title": "Add to cart accepts quantity above stock (9 of 8 in stock, 30 of 25)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding quantities above stock (9 of 8, 30 of 25) to the cart is the stock-enforcement defect."
+    },
+    {
+      "findingId": 42,
+      "title": "Quantity field has no upper limit; absurd quantities such as 99999999999 are added to cart",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Cart accepts quantities far above the 100 in stock, which is the same missing stock check."
+    },
+    {
+      "findingId": 43,
+      "title": "Search misses Kahvimuki for lowercase query \"kahvi\" / \"kahvimuki\" (shows \"Ei hakua vastaavia tuotteita\")",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Lowercase queries fail to find capitalised product names, which is the case-sensitive search defect."
+    },
+    {
+      "findingId": 44,
+      "title": "Cart accepts negative quantity, producing negative line total, subtotal and total",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "Cart spinbutton accepts -1, producing negative line and order totals."
+    },
+    {
+      "findingId": 45,
+      "title": "Same discount code can be applied twice, stacking to 20 % off",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "The same TERVE10 code applied twice stacks to 20 % off."
+    },
+    {
+      "findingId": 46,
+      "title": "Checkout accepts a 4-digit postal code (0010) and places the order, while 3 digits are refused with \"Postinumerossa on 5 numeroa\"",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "Checkout accepts the 4-digit postal code 0010 and places the order."
+    },
+    {
+      "findingId": 47,
+      "title": "Free-shipping threshold is checked before the discount, so a 46,89 € order ships free",
+      "bug": "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+      "reason": "Free-shipping threshold is checked on the pre-discount subtotal, so a discounted 46,89 € order ships free."
+    },
+    {
+      "findingId": 48,
+      "title": "Header cart badge counts product lines instead of items (3 mugs + 4 notebooks shows 2)",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "Header badge shows 2 for 7 units because it counts product lines instead of items."
+    },
+    {
+      "findingId": 49,
+      "title": "Checkout accepts email with double dot in domain (testi@esimerkki..fi) and places the order",
+      "bug": null,
+      "reason": "Accepting a double dot in the email domain is not among the listed defects."
+    },
+    {
+      "findingId": 50,
+      "title": "Order confirmation ignores discount code: shows 18,80 € and no discount line, while checkout showed 17,51 €",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "Confirmation page drops the discount line and shows a higher total than checkout."
+    },
+    {
+      "findingId": 51,
+      "title": "Checkout accepts email with one-letter top-level domain (testi@esimerkki.f)",
+      "bug": null,
+      "reason": "Accepting a one-letter top-level domain is not among the listed defects."
+    }
+  ]
+}

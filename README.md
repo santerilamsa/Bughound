@@ -10,22 +10,19 @@ Tekoälyagentit testaavat verkkokaupan kuin ihmistestaaja ja raportoivat löytä
 
 ## Tulokset
 
-Ensimmäinen eval-ajo: Claude Haiku 5.5, yksi testaaja, kaikki kahdeksan bugia päällä.
+Neljä eval-ajoa 16.12.2026: Claude Haiku 5.5, promptit v3, enintään 80 kierrosta agenttia kohden. Kolmessa ajossa kaikki kahdeksan bugia olivat päällä, neljännessä ei yhtään.
 
-| Vaikeus | Löytyi |
-| --- | --- |
-| Helppo | 3 / 3 |
-| Keskitaso | 1 / 3 |
-| Vaikea | 0 / 2 |
-| **Yhteensä (recall)** | **4 / 8 (50 %)** |
+| Ajo | Bugeja | Recall | Precision | Hinta | Kesto |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 8 | 6 / 8 (75 %) | 7 / 15 (47 %) | 0,21 $ | 7,5 min |
+| 2 | 8 | 8 / 8 (100 %) | 9 / 11 (82 %) | 0,24 $ | 13,4 min |
+| 3 | 8 | 8 / 8 (100 %) | 8 / 10 (80 %) | 0,21 $ | 7,3 min |
+| **Keskiarvo** | | **92 %** (± 14) | **70 %** (± 20) | **0,22 $** | **9,4 min** |
+| Puhdas kauppa | 0 | – | 8 väärää hälytystä | 0,30 $ | 54 min |
 
-| Mittari | Arvo |
-| --- | --- |
-| Precision (oikeita löydöksiä) | 5 / 8 (63 %) |
-| Hinta | 0,08 $ |
-| Kesto | 11,5 min |
+Kahdessa ajossa kolmesta agentit löysivät kaikki bugit, myös molemmat vaikeat. Ajojen välinen hajonta on silti suuri, joten yksittäinen ajo ei kerro paljon. Puhtaassa kaupassa jokainen löydös on väärä hälytys: agentit raportoivat esimerkiksi tiukempia lomaketarkistuksia ja käytettävyyshuomioita bugeina. Keskiarvon perässä on keskihajonta prosenttiyksikköinä. Precision ja recall on laskettu raportoijan yhdistämistä löydöksistä.
 
-Agentti löysi kaikki helpot bugit. Löytymättä jäivät alennuksiin, postinumeron tarkistukseen ja tilauksen summaan liittyvät bugit. Ajo tehtiin Claude-tilauksella (`--runner claude-code`), joten hinta on laskennallinen. Tallennettu ajo on kansiossa [`evals/results/`](evals/results/).
+Ajot tehtiin Claude-tilauksella (`--runner claude-code`), joten hinta on laskennallinen. Yksi ajo kulutti Pro-tilauksen viiden tunnin kiintiöstä noin 2–9 % ja viikkokiintiöstä alle 1 %. Tallennetut ajot ovat kansiossa [`evals/results/`](evals/results/).
 
 ## Miten se toimii
 
@@ -61,7 +58,7 @@ TypeScript (pnpm workspaces) · Next.js · Model Context Protocol · Playwright 
 
 * Live-ajo-näkymä kytketään oikeisiin ajoihin (Server-Sent Events).
 * Hallintapaneeliin tulevat näkymät aiemmille ajoille ja eval-tuloksille.
-* Testaajille parempi kattavuus, jotta myös monivaiheiset bugit löytyvät.
+* Vähemmän vääriä hälytyksiä: testaajat raportoivat nyt myös käytettävyyshuomioita bugeina.
 * Työkalukuvausten eri versioiden vertailu evaleilla.
 
 ## Tekijä
