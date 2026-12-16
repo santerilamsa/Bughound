@@ -1,0 +1,95 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.002394895,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 28,
+      "title": "Product can be added to cart above stock limit (30 of 25 in stock accepted)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding 30 units to the cart when only 25 are in stock is the stock limit not being enforced."
+    },
+    {
+      "findingId": 29,
+      "title": "Search for 'kahvi' does not find Kahvimuki (product name starting with 'Kah')",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "'kahvi' and 'KAHVI' fail to find 'Kahvimuki' while 'muki' works, which matches case-sensitive matching against the capitalised name, even though the tester suspected a hidden character."
+    },
+    {
+      "findingId": 30,
+      "title": "Product search is case-sensitive: 'Muki', 'LAMPPU' or 'TEEPANNU' find nothing, while 'muki', 'Teepannu' work",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Uppercase or differently capitalised queries such as LAMPPU, Muki and TEEPANNU return nothing while lowercase versions work, which is the case-sensitive search defect."
+    },
+    {
+      "findingId": 31,
+      "title": "Cart badge counts product lines instead of units ('1 tuote' with 5 pieces in cart)",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header badge shows '1 tuote' for 5 units of one product, so it counts product lines rather than items."
+    },
+    {
+      "findingId": 32,
+      "title": "Cart accepts negative quantity; line total and subtotal become negative/wrong",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "The cart accepts a quantity of -2, producing a negative line total and reducing the subtotal."
+    },
+    {
+      "findingId": 33,
+      "title": "Cart accepts quantity far above stock (1000 of 25) and total is calculated for it",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart accepts 1000 units of a product with 25 in stock and charges for them, so stock is not enforced in the cart."
+    },
+    {
+      "findingId": 34,
+      "title": "'Tilaa vielä' amount is wrong when discount code is applied (subtracts discount from threshold)",
+      "bug": "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+      "reason": "The free-shipping threshold calculation is inconsistent with the discount, and the tester attributes it to shipping logic that is based on the pre-discount subtotal."
+    },
+    {
+      "findingId": 35,
+      "title": "Same discount code can be entered several times separated by spaces, stacking the discount (TERVE10 TERVE10 = 20 %)",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Entering TERVE10 TERVE10 stacks the discount to 20 %, which is the same code being applied more than once with discounts adding up."
+    },
+    {
+      "findingId": 36,
+      "title": "Quantity field accepts scientific notation and a plus sign ('1e1' adds 10, '+5' adds 5)",
+      "bug": null,
+      "reason": "Accepting scientific notation and a plus sign in the quantity field is a input validation issue not covered by any listed defect."
+    },
+    {
+      "findingId": 37,
+      "title": "Order confirmation omits discount code and shows the undiscounted total (18,80 € instead of 17,51 €)",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The order confirmation drops the discount line and shows the undiscounted total, which is the discount being lost when the order is placed."
+    },
+    {
+      "findingId": 38,
+      "title": "Checkout accepts e-mail address with double dot 'maija@example..fi' and places the order",
+      "bug": null,
+      "reason": "Accepting an e-mail with a double dot is an e-mail validation issue, and no listed defect covers e-mail validation."
+    },
+    {
+      "findingId": 39,
+      "title": "E-mail validation accepts invalid addresses such as 'maija@example.fi,' and 'maija@example.123' (also 'maija@ex_ample.fi', 'maija@example.fi.', 'ma..ija@example.fi')",
+      "bug": null,
+      "reason": "Accepting malformed e-mail addresses is an e-mail validation issue, and no listed defect covers it."
+    },
+    {
+      "findingId": 40,
+      "title": "Postal code validation accepts 4 and 6 digit codes (e.g. '1234', '123456', '0010') and orders ship to them",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "The checkout accepts 4-digit postal codes such as 1234 and 0010, which is the known postal code length defect (the report also notes 6-digit codes)."
+    }
+  ]
+}

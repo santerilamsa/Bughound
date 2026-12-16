@@ -1,0 +1,48 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0,
+  "bugs": {},
+  "judgments": [
+    {
+      "findingId": 52,
+      "title": "Double-clicking \"Lisää koriin\" adds two units while status says 1 kpl",
+      "bug": null
+    },
+    {
+      "findingId": 53,
+      "title": "Free-shipping threshold is checked after the discount, so the cart shows subtotal over 50 € but still charges delivery",
+      "bug": null
+    },
+    {
+      "findingId": 54,
+      "title": "Postal code with 6 digits passes validation on checkout",
+      "bug": null
+    },
+    {
+      "findingId": 55,
+      "title": "Checkout accepts malformed email addresses such as a@b..fi and a@-b.fi",
+      "bug": null
+    },
+    {
+      "findingId": 56,
+      "title": "Checkout form values are lost when the user goes to the cart and back",
+      "bug": null
+    },
+    {
+      "findingId": 57,
+      "title": "Postal codes 00000 and 00099 accepted, outside the Finnish postal code range",
+      "bug": null
+    },
+    {
+      "findingId": 58,
+      "title": "Field error messages stay visible after the field is fixed, until the form is submitted again",
+      "bug": null
+    },
+    {
+      "findingId": 59,
+      "title": "Long name without spaces overflows the delivery address box on the order confirmation page",
+      "bug": null
+    }
+  ]
+}

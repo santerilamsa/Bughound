@@ -1,0 +1,53 @@
+{
+  "runId": "eval-2026-12-16T14-11-03-913Z",
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "judgeCostUsd": 0,
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 2,
+    "maxTurns": 80,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "costUsd": 0.29747060999999997,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 3239
+  },
+  "findings": {
+    "total": 8,
+    "correct": 0,
+    "duplicates": 0,
+    "found": [],
+    "missed": [],
+    "recall": null,
+    "precision": 0
+  },
+  "recallByDifficulty": {
+    "easy": {
+      "found": 0,
+      "total": 0
+    },
+    "medium": {
+      "found": 0,
+      "total": 0
+    },
+    "hard": {
+      "found": 0,
+      "total": 0
+    }
+  },
+  "report": {
+    "total": 8,
+    "correct": 0,
+    "duplicates": 0,
+    "found": [],
+    "missed": [],
+    "recall": null,
+    "precision": 0,
+    "mixed": 0
+  }
+}

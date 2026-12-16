@@ -1,0 +1,107 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.0021163249999999996,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 13,
+      "title": "Adding more than stock (26 of 25) to cart is accepted on product page",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding 26 Kahvimuki when only 25 are in stock is accepted, which is the stock-not-enforced defect."
+    },
+    {
+      "findingId": 14,
+      "title": "Product search is case-sensitive, so lowercase or uppercase queries miss matching products",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Product search only matches when the query's letter case equals the product name's case."
+    },
+    {
+      "findingId": 15,
+      "title": "Search fails to match Finnish ä/ö typed in decomposed (NFD) Unicode form",
+      "bug": null,
+      "reason": "Search failing on decomposed (NFD) Unicode input is a separate normalisation issue, not case sensitivity."
+    },
+    {
+      "findingId": 16,
+      "title": "Cart badge counts product lines, not units (1 tuote shown for 2 pcs of one product)",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header badge counts product lines instead of total pieces, which is the cart-count-lines defect."
+    },
+    {
+      "findingId": 17,
+      "title": "Invalid or non-matching kategoria URL parameter leaves category select blank instead of Kaikki",
+      "bug": null,
+      "reason": "The kategoria URL parameter filter's case sensitivity and blank select are not the product search defect."
+    },
+    {
+      "findingId": 18,
+      "title": "Prices of 1000 euro and more shown without thousands separator (e.g. 1625,40 €)",
+      "bug": null,
+      "reason": "Missing thousands separator in prices is a formatting issue unrelated to any listed defect."
+    },
+    {
+      "findingId": 19,
+      "title": "Cart accepts negative quantity, giving negative line total and total (-7,00 €)",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "A cart quantity of -1 is accepted, producing negative line and order totals."
+    },
+    {
+      "findingId": 20,
+      "title": "Checkout accepts 4-digit postal code (Postinumero) without error",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "Checkout accepts the 4-digit postal code 1234 without error."
+    },
+    {
+      "findingId": 21,
+      "title": "Cart accepts quantity above stock (13 of 12 Leikkuulauta) and charges for it, despite 'Enintään 12 kpl' hint",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart accepts 13 Leikkuulauta against 12 in stock and charges for them, so stock is not enforced."
+    },
+    {
+      "findingId": 22,
+      "title": "Checkout email validation accepts a double dot in the domain (matti@example..com)",
+      "bug": null,
+      "reason": "Email validation accepting a double dot in the domain is unrelated to any listed defect."
+    },
+    {
+      "findingId": 23,
+      "title": "Optional phone field shows 'Tarkista puhelinnumero.' error when left empty after being edited",
+      "bug": null,
+      "reason": "The stale phone-field error is a form validation issue unrelated to any listed defect."
+    },
+    {
+      "findingId": 24,
+      "title": "Terms error 'Hyväksy toimitusehdot jatkaaksesi.' stays visible after the checkbox is ticked",
+      "bug": null,
+      "reason": "The terms checkbox error not clearing is a form validation issue unrelated to any listed defect."
+    },
+    {
+      "findingId": 25,
+      "title": "Same discount code can be applied repeatedly and stacks (TERVE10 gives -20%, -40%, ... of subtotal)",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "The same TERVE10 code can be applied repeatedly and the discounts add up."
+    },
+    {
+      "findingId": 26,
+      "title": "Placing an order does not reduce product stock (Varastossa stays the same)",
+      "bug": null,
+      "reason": "Stock not being reduced after an order is a different problem from items above stock being added to the cart."
+    },
+    {
+      "findingId": 27,
+      "title": "Order lookup by tilaus parameter is case-sensitive: lowercase order number shows 'Tilausta ei löytynyt'",
+      "bug": null,
+      "reason": "Case-sensitive order-number lookup on the confirmation page is not the product search defect."
+    }
+  ]
+}
