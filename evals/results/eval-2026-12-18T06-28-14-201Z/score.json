@@ -1,0 +1,73 @@
+{
+  "runId": "eval-2026-12-18T06-28-14-201Z",
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "judgeCostUsd": 0.0022989499999999997,
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 2,
+    "maxTurns": 80,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "costUsd": 0.20030976,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 434
+  },
+  "findings": {
+    "total": 11,
+    "correct": 9,
+    "duplicates": 2,
+    "found": [
+      "BUG_DISCOUNT_STACKS",
+      "BUG_NEGATIVE_QUANTITY",
+      "BUG_STOCK_NOT_ENFORCED",
+      "BUG_CART_COUNT_LINES",
+      "BUG_SEARCH_CASE_SENSITIVE",
+      "BUG_POSTAL_CODE_4_DIGITS",
+      "BUG_ORDER_LOSES_DISCOUNT"
+    ],
+    "missed": [
+      "BUG_FREE_SHIPPING_BEFORE_DISCOUNT"
+    ],
+    "recall": 0.875,
+    "precision": 0.8181818181818182
+  },
+  "recallByDifficulty": {
+    "easy": {
+      "found": 3,
+      "total": 3
+    },
+    "medium": {
+      "found": 3,
+      "total": 3
+    },
+    "hard": {
+      "found": 1,
+      "total": 2
+    }
+  },
+  "report": {
+    "total": 11,
+    "correct": 9,
+    "duplicates": 2,
+    "found": [
+      "BUG_DISCOUNT_STACKS",
+      "BUG_NEGATIVE_QUANTITY",
+      "BUG_STOCK_NOT_ENFORCED",
+      "BUG_CART_COUNT_LINES",
+      "BUG_SEARCH_CASE_SENSITIVE",
+      "BUG_POSTAL_CODE_4_DIGITS",
+      "BUG_ORDER_LOSES_DISCOUNT"
+    ],
+    "missed": [
+      "BUG_FREE_SHIPPING_BEFORE_DISCOUNT"
+    ],
+    "recall": 0.875,
+    "precision": 0.8181818181818182,
+    "mixed": 0
+  }
+}
