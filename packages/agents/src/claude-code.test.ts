@@ -55,9 +55,11 @@ test("the stream becomes agent events, and the result gives cost and turns", asy
 
   expect(result).toMatchObject({ reason: "finished", turns: 2, finalText: "Done.", usage: { costUsd: 0.25 } });
   expect(budget.spentUsd()).toBe(0.25);
-  expect(events.map((e) => e.type)).toEqual(["tool_call", "tool_result", "text", "done"]);
-  expect(events[0]).toMatchObject({ toolset: "browser", tool: "browser_click" });
-  expect(events[1]).toMatchObject({ tool: "browser_click", isError: false, text: "ok" });
+  expect(events.map((e) => e.type)).toEqual(["usage", "tool_call", "tool_result", "usage", "text", "done"]);
+  expect(events[0]).toMatchObject({ type: "usage", turn: 1 });
+  expect(events[3]).toMatchObject({ type: "usage", turn: 2, total: { inputTokens: 2000 } });
+  expect(events[1]).toMatchObject({ toolset: "browser", tool: "browser_click" });
+  expect(events[2]).toMatchObject({ tool: "browser_click", isError: false, text: "ok" });
 });
 
 test("thinking blocks become events with Claude Code's token estimate; images and whole text come with tool results", async () => {
@@ -90,11 +92,11 @@ test("thinking blocks become events with Claude Code's token estimate; images an
   ]);
   await runClaudeAgent(config({ onEvent: (e) => events.push(e) }), agent(command));
 
-  expect(events.map((e) => e.type)).toEqual(["thinking", "tool_call", "tool_result", "thinking", "text", "done"]);
-  expect(events[0]).toEqual({ type: "thinking", agent: "tester-1", text: "", tokens: 270 });
+  expect(events.map((e) => e.type)).toEqual(["usage", "thinking", "tool_call", "tool_result", "usage", "thinking", "text", "done"]);
+  expect(events[1]).toEqual({ type: "thinking", agent: "tester-1", text: "", tokens: 270 });
   // No estimate came before the second block.
-  expect(events[3]).toEqual({ type: "thinking", agent: "tester-1", text: "" });
-  expect(events[2]).toMatchObject({ text: long, images: 1, imageData: [{ mediaType: "image/png", data: "iVBORw0K" }] });
+  expect(events[5]).toEqual({ type: "thinking", agent: "tester-1", text: "" });
+  expect(events[3]).toMatchObject({ text: long, images: 1, imageData: [{ mediaType: "image/png", data: "iVBORw0K" }] });
 });
 
 test("an agent that goes past the turn limit is stopped", async () => {

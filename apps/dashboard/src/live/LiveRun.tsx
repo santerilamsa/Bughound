@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { EventLog } from "./EventLog";
 import { Findings } from "./Findings";
 import { agentName, formatCost, formatTime } from "./format";
-import { Lanes } from "./Lanes";
+import { LaneLegend, Lanes } from "./Lanes";
 import { buildRunView } from "./state";
 import type { Run, RunEvent } from "./types";
 
@@ -70,12 +70,7 @@ export function LiveRun({ run }: { run: Run }) {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <h2 className="font-bold">Agentit</h2>
-          <ul className="flex flex-wrap gap-4 text-sm text-muted-foreground" aria-label="Merkkien selitykset">
-            <Key className="size-3 rounded-sm bg-browser">Selain</Key>
-            <Key className="size-3 rounded-sm bg-primary">Löydösten palvelin</Key>
-            <Key className="size-3 rounded-sm border-2 border-bug">Virhe</Key>
-            <Key className="size-2.5 rotate-45 rounded-[2px] bg-bug">Löydös</Key>
-          </ul>
+          <LaneLegend />
           <div className="flex gap-2">
             <Button className="w-28" onClick={playback.finished ? playback.restart : playback.toggle}>
               {playback.finished ? "Toista alusta" : playback.playing ? "Tauko" : "Jatka"}
@@ -117,14 +112,5 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-2xl font-bold">{value}</dd>
     </div>
-  );
-}
-
-function Key({ className, children }: { className: string; children: string }) {
-  return (
-    <li className="flex items-center gap-1.5">
-      <span className={className} aria-hidden="true" />
-      {children}
-    </li>
   );
 }

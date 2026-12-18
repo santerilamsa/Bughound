@@ -41,7 +41,9 @@ flowchart LR
 
 ## Ajon jälki
 
-Jokainen ajo tallentaa agenttien jokaisen askeleen tiedostoon `trace.jsonl`: ajattelun, työkalukutsun parametreineen, tuloksen, keston ja hinnan, sekä kuvakaappaukset kansioon `screenshots/`. Ensimmäinen rivi kertoo, miten ajo tehtiin (malli, promptien ja työkalukuvausten versiot), joten ajoja voi verrata keskenään jälkikäteen. Hallintapaneeli lukee samat rivit. Tarkemmin: [tekninen kuvaus](docs/tekninen-kuvaus.md#ajon-jälki).
+Jokainen ajo tallentaa agenttien jokaisen askeleen tiedostoon `trace.jsonl`: ajattelun, työkalukutsun parametreineen, tuloksen, keston ja hinnan, sekä kuvakaappaukset kansioon `screenshots/`. Ensimmäinen rivi kertoo, miten ajo tehtiin (malli, promptien ja työkalukuvausten versiot), joten ajoja voi verrata keskenään jälkikäteen. Tarkemmin: [tekninen kuvaus](docs/tekninen-kuvaus.md#ajon-jälki).
+
+Hallintapaneelin sivu **Ajot** (`/ajot`, `pnpm dev` → http://localhost:3001/ajot) näyttää tallennetun ajon: agentit aikajanalla, jokaisen askeleen parametrit, tuloksen, keston, hinnan ja kuvakaappauksen sekä sen, mitä agentti kirjoitti ennen kutsua. Jokainen löydös on linkitetty askeleeseen, joka sen tallensi, ja merkitty oikeaksi, duplikaatiksi tai vääräksi hälytykseksi. Näin näkee, miksi agentti uskoi väärään hälytykseen.
 
 ## Suunnittelupäätökset
 

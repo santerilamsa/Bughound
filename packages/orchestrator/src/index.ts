@@ -13,6 +13,7 @@ export { orchestrateRun, RunFailedError, type OrchestrateOptions, type Roles, ty
 export {
   createTraceRecorder,
   MAX_TOOL_TEXT,
+  parseTrace,
   readTrace,
   SCREENSHOT_DIR,
   TRACE_FILE,

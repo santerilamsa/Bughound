@@ -11,60 +11,12 @@
 import type { AgentEvent, ToolImage } from "@bughound/agents";
 import { PROMPTS_VERSION } from "@bughound/agents";
 import { DESCRIPTIONS_VERSION } from "@bughound/findings-mcp";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { QueueEvent } from "./queue.ts";
+import { MAX_TOOL_TEXT, SCREENSHOT_DIR, TRACE_FILE, TRACE_VERSION, type TraceHeader, type TracedToolResult, type TraceLine } from "./trace-file.ts";
 
-export const TRACE_VERSION = 1;
-export const TRACE_FILE = "trace.jsonl";
-/** Screenshots are saved here, next to the trace; lines refer to them by relative path. */
-export const SCREENSHOT_DIR = "screenshots";
-/** Tool results longer than this (characters) are cut; accessibility snapshots can be huge. */
-export const MAX_TOOL_TEXT = 20_000;
-
-/**
- * One line of the run's event stream. `at` is milliseconds since the run
- * started: the events carry no time of their own, so whoever forwards them
- * stamps it.
- */
-export type RunEvent = { at: number; source: "agent"; event: AgentEvent } | { at: number; source: "queue"; event: QueueEvent };
-
-type ToolResultEvent = Extract<AgentEvent, { type: "tool_result" }>;
-
-/** A tool result as saved: images as files, long text cut, time taken added. */
-export type TracedToolResult = Omit<ToolResultEvent, "imageData"> & {
-  /** Since the matching tool_call. */
-  durationMs?: number;
-  /** Length of the whole text, present only when `text` was cut. */
-  textLength?: number;
-  /** Paths of the result's images, relative to the trace file. */
-  screenshots?: string[];
-};
-
-export type TracedAgentEvent = Exclude<AgentEvent, { type: "tool_result" }> | TracedToolResult;
-
-export type TraceLine = { seq: number } & (
-  | { at: number; source: "agent"; event: TracedAgentEvent }
-  | { at: number; source: "queue"; event: QueueEvent }
-);
-
-export interface TraceHeader {
-  traceVersion: number;
-  runId: string;
-  /** ISO time; `at` of every line counts from here. */
-  startedAt: string;
-  /** "api" is our own agent loop, "claude-code" is `claude -p`. */
-  runner: "api" | "claude-code";
-  claudeCodeVersion?: string;
-  model: string;
-  effort: string;
-  url: string;
-  promptsVersion: string;
-  descriptionsVersion: string;
-  thinkingDisplay?: string;
-  /** Planted bugs that were on (eval runs only). */
-  bugs?: string[];
-}
+export * from "./trace-file.ts";
 
 export type TraceHeaderInput = Omit<TraceHeader, "traceVersion" | "startedAt" | "promptsVersion" | "descriptionsVersion">;
 
@@ -131,14 +83,4 @@ export function createTraceRecorder(dir: string, header: TraceHeaderInput, opts:
       write({ seq: ++seq, at: now() - start, source: "queue", event });
     },
   };
-}
-
-/** Reads a saved trace; refuses a format newer than this code knows. */
-export function readTrace(path: string): { header: TraceHeader; lines: TraceLine[] } {
-  const [first, ...rest] = readFileSync(path, "utf8").split("\n").filter(Boolean);
-  if (!first) throw new Error(`${path} is empty.`);
-  const header = JSON.parse(first) as TraceHeader;
-  if (typeof header.traceVersion !== "number") throw new Error(`${path} is not a BugHound trace.`);
-  if (header.traceVersion > TRACE_VERSION) throw new Error(`${path} is trace version ${header.traceVersion}; this code reads up to ${TRACE_VERSION}.`);
-  return { header, lines: rest.map((l) => JSON.parse(l) as TraceLine) };
 }

@@ -75,6 +75,8 @@ Jokainen ajo kirjoittaa tiedoston `trace.jsonl`: `pnpm agents` kansioon `data/<a
 
 **Ajattelu.** Nykymallit (Haiku 5.5, Opus 5.5) ajattelevat aina, mutta palauttavat oletuksena ajattelulohkon tyhjänä (`display: "omitted"`). Jälkeen tallentuu silloin vain se, että malli ajatteli ja missä kohtaa. Claude Code -ajossa lohko on samoin tyhjä, mutta Claude Code kertoo ajattelutokenien arvion, joka tallentuu kenttään `tokens`. API-ajossa `--thinking-summaries` pyytää luettavan tiivistelmän (`display: "summarized"`): se muuttaa vain näkyvyyttä, ei mallin toimintaa eikä hintaa, ja asetus tallentuu otsikkoon ja `run.json`-tiedostoon.
 
+**Katselin.** Hallintapaneelin sivu `/ajot` listaa ajot, joilla on jälki (`evals/results/`, `data/` ja keksitty esimerkkiajo `apps/dashboard/src/trace/fixtures/`), ja `/ajot/<ajo>` näyttää yhden ajon. Palvelin lukee jäljen levyltä (`@bughound/orchestrator/trace-file`, joka ei tarvitse ajonaikana muuta kuin `node:fs`:n) ja rakentaa siitä saman näkymätilan kuin Live-ajo (`src/live/state.ts`). Askeleeseen liitetään agentin edeltävä teksti ja ajattelun määrä, ja kierroksen hinta jaetaan tasan kierroksen kutsuille. Löydökset (`run.json`) yhdistetään `create_finding`-kutsuun palvelimen palauttaman id:n tai agentin ja otsikon perusteella, ja tuomiot (`judgments.json`) merkitään samassa järjestyksessä kuin eval laskee duplikaatit. `?askel=<seq>` avaa askeleen suoraan. Claude Code -ajossa kierroksen hinta on arvio (viestin ensimmäisen rivin käyttö); agentin kokonaishinta tulee `done`-tapahtumasta.
+
 ## Evalit
 
 `evals/` mittaa, kuinka hyvin ajo onnistui, vertaamalla löydöksiä istutettuihin bugeihin.
