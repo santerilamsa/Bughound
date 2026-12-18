@@ -1,4 +1,4 @@
-import type { CartTotals } from "@/lib/cart.ts";
+import type { CartTotals } from "@/lib/pricing.ts";
 import { formatPrice } from "@/lib/products.ts";
 
 /** Order lines and totals; used on the checkout and confirmation pages. */
@@ -34,5 +34,18 @@ export function OrderSummary({ totals, discountCode, showLines = true }: Props) 
         <dd className="total">{formatPrice(totals.totalCents)}</dd>
       </dl>
     </>
+  );
+}
+
+/** Shown in place of the totals while the server prices the cart, or if that fails. */
+export function PricingStatus({ failed }: { failed: boolean }) {
+  return failed ? (
+    <p role="alert" className="error">
+      Summan laskeminen epäonnistui. Lataa sivu uudelleen.
+    </p>
+  ) : (
+    <p role="status" className="muted">
+      Lasketaan summaa…
+    </p>
   );
 }

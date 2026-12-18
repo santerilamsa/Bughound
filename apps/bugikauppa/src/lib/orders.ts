@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { BUG_ORDER_LOSES_DISCOUNT } from "../bugs.config.ts";
-import { cartTotals, discountPercent, parseCart, type CartTotals } from "./cart.ts";
+import { parseCart } from "./cart.ts";
+import { cartTotals, discountPercent, normalizeCode, type CartTotals } from "./pricing.ts";
 import { cleanCheckout, validateCheckout, type CheckoutErrors, type CheckoutForm } from "./checkout.ts";
 
 export interface Order {
@@ -62,7 +63,7 @@ export function placeOrder(
   }
 
   const code = !BUG_ORDER_LOSES_DISCOUNT && input.discountCode && discountPercent(input.discountCode) !== undefined
-    ? input.discountCode.trim().toUpperCase()
+    ? normalizeCode(input.discountCode)
     : null;
 
   const order: Order = {

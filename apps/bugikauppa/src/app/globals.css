@@ -150,6 +150,18 @@ main {
 }
 .hero p { color: var(--muted); font-size: 1.1rem; max-width: 34ch; margin: 0 0 1.5rem; }
 
+/* The current offer (home and cart pages). */
+.promo {
+  display: inline-block;
+  margin: 0 0 1.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--tint-keittiö);
+  border-left: 4px solid var(--berry);
+}
+.promo p, .hero .promo p { margin: 0; color: var(--fg); font-size: 1rem; }
+.promo strong { color: var(--berry-dark); letter-spacing: 0.04em; }
+
 /* Birch shelf with the featured products standing on it. */
 .shelf {
   display: grid;

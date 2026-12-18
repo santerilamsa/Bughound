@@ -6,8 +6,11 @@ import { addToCart, cartLink, fillValidForm, summaryValue } from "../helpers.ts"
 // so we know the agents have something real to find.
 
 async function applyCode(page: import("@playwright/test").Page) {
-  await page.getByRole("textbox", { name: "Alennuskoodi" }).fill("TERVE10");
+  const field = page.getByRole("textbox", { name: "Alennuskoodi" });
+  await field.fill("TERVE10");
   await page.getByRole("button", { name: "Käytä" }).click();
+  // The server checks the code; once accepted the field is cleared.
+  await expect(field).toHaveValue("");
 }
 
 test("BUG_FREE_SHIPPING_BEFORE_DISCOUNT: shipping is free although the total is below 50 €", async ({ page }) => {

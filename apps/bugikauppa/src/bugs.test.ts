@@ -10,6 +10,7 @@ async function withBug(name: keyof typeof flags) {
     cart: await import("./lib/cart.ts"),
     checkout: await import("./lib/checkout.ts"),
     orders: await import("./lib/orders.ts"),
+    pricing: await import("./lib/pricing.ts"),
     products: await import("./lib/products.ts"),
   };
 }
@@ -35,30 +36,31 @@ test("every flag is off by default", () => {
 
 describe("each bug shows up when its flag is on", () => {
   test("BUG_FREE_SHIPPING_BEFORE_DISCOUNT", async () => {
-    const { cart } = await withBug("BUG_FREE_SHIPPING_BEFORE_DISCOUNT");
+    const { cart, pricing } = await withBug("BUG_FREE_SHIPPING_BEFORE_DISCOUNT");
     // 52,30 € - 10 % = 47,07 €: below 50 €, yet shipping is free.
     let c = cart.addItem([], "teepannu");
     c = cart.addItem(c, "kahvimuki");
     c = cart.addItem(c, "kuulakarkikyna");
-    const t = cart.cartTotals(c, "TERVE10");
+    const t = pricing.cartTotals(c, "TERVE10");
     expect(t.subtotalCents - t.discountCents).toBe(4707);
     expect(t.shippingCents).toBe(0);
   });
 
   test("BUG_DISCOUNT_STACKS", async () => {
-    const { cart } = await withBug("BUG_DISCOUNT_STACKS");
-    expect(cart.discountPercent("TERVE10 TERVE10")).toBe(20);
-    expect(cart.cartTotals(cart.addItem([], "teepannu"), "TERVE10 TERVE10").discountCents).toBe(698);
+    const { cart, pricing } = await withBug("BUG_DISCOUNT_STACKS");
+    expect(pricing.applyCode("TERVE10", "TERVE10")).toBe("TERVE10 TERVE10");
+    expect(pricing.discountPercent("TERVE10 TERVE10")).toBe(20);
+    expect(pricing.cartTotals(cart.addItem([], "teepannu"), "TERVE10 TERVE10").discountCents).toBe(698);
   });
 
   test("BUG_NEGATIVE_QUANTITY", async () => {
-    const { cart } = await withBug("BUG_NEGATIVE_QUANTITY");
+    const { cart, pricing } = await withBug("BUG_NEGATIVE_QUANTITY");
     let c = cart.addItem([], "teepannu");
     c = cart.addItem(c, "kahvimuki");
     c = cart.setQuantity(c, "kahvimuki", -1);
-    expect(cart.cartTotals(c).subtotalCents).toBe(3490 - 1290);
+    expect(pricing.cartTotals(c).subtotalCents).toBe(3490 - 1290);
     // The negative line also survives saving and reloading the cart.
-    expect(cart.cartTotals(cart.parseCart(JSON.stringify(c))).subtotalCents).toBe(3490 - 1290);
+    expect(pricing.cartTotals(cart.parseCart(JSON.stringify(c))).subtotalCents).toBe(3490 - 1290);
   });
 
   test("BUG_STOCK_NOT_ENFORCED", async () => {

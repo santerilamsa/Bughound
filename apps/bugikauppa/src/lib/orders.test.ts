@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { addItem, SHIPPING_CENTS } from "./cart.ts";
+import { addItem } from "./cart.ts";
+import { SHIPPING_CENTS } from "./pricing.ts";
 import type { CheckoutForm } from "./checkout.ts";
 import { memoryOrderStore, newOrderId, placeOrder } from "./orders.ts";
 

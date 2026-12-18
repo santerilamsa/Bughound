@@ -1,16 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { BUG_DISCOUNT_STACKS } from "../bugs.config.ts";
-import {
-  addItem,
-  discountPercent,
-  normalizeCode,
-  parseCart,
-  removeItem,
-  setQuantity,
-  type Cart,
-} from "./cart.ts";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { priceCart } from "../app/ostoskori/actions.ts";
+import { addItem, parseCart, removeItem, setQuantity, type Cart } from "./cart.ts";
+import type { PricedCart } from "./pricing.ts";
 
 // The cart lives in the browser (localStorage), so every visitor – and every
 // parallel test agent with its own browser context – has a separate cart.
@@ -71,9 +64,8 @@ function storedValue<T>(key: string, parse: (raw: string | null) => T) {
 
 const cartStore = storedValue("bugikauppa:ostoskori", parseCart);
 
-const discountStore = storedValue("bugikauppa:alennuskoodi", (raw) =>
-  raw && discountPercent(raw) !== undefined ? normalizeCode(raw) : null,
-);
+// The server checks the code again whenever it prices the cart.
+const discountStore = storedValue("bugikauppa:alennuskoodi", (raw) => (raw?.trim() ? raw : null));
 
 const saveCart = (cart: Cart) => cartStore.set(JSON.stringify(cart));
 
@@ -91,15 +83,44 @@ export function useCart() {
 export function useDiscountCode() {
   return {
     code: discountStore.use(),
-    /** Saves the code if it is valid; returns whether it was. */
-    apply: (code: string): boolean => {
-      if (discountPercent(code) === undefined) return false;
-      const current = discountStore.get();
-      discountStore.set(BUG_DISCOUNT_STACKS && current ? `${current} ${normalizeCode(code)}` : normalizeCode(code));
-      return true;
-    },
+    /** The saved code at this moment, also between renders. */
+    current: () => discountStore.get(),
+    /** Saves a code the server has accepted. */
+    save: (code: string) => discountStore.set(code),
     remove: () => discountStore.set(null),
   };
+}
+
+export type PricedCartState =
+  | { status: "loading" }
+  | { status: "ready"; priced: PricedCart }
+  | { status: "failed" };
+
+/**
+ * The cart priced by the server. "loading" until the answer for this exact
+ * cart and code arrives, so an outdated total is never shown. An empty cart
+ * stays "loading": the pages show their own empty-cart message.
+ */
+export function usePricedCart(cart: Cart, discountCode: string | null): PricedCartState {
+  const key = JSON.stringify([cart, discountCode]);
+  const [result, setResult] = useState<{ key: string; state: PricedCartState } | null>(null);
+
+  useEffect(() => {
+    // An empty cart has nothing to price (and before hydration the cart only looks empty).
+    if (cart.length === 0) return;
+    let current = true;
+    priceCart(JSON.stringify(cart), discountCode).then(
+      (priced) => current && setResult({ key, state: { status: "ready", priced } }),
+      () => current && setResult({ key, state: { status: "failed" } }),
+    );
+    return () => {
+      current = false;
+    };
+    // `key` covers both arguments.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  return result?.key === key ? result.state : { status: "loading" };
 }
 
 const noop = () => () => {};

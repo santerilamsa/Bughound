@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { submitOrder } from "@/app/kassa/actions.ts";
-import { cartTotals } from "@/lib/cart.ts";
-import { useCart, useDiscountCode, useHydrated } from "@/lib/cart-store.ts";
+import { pricedLines } from "@/lib/cart.ts";
+import { useCart, useDiscountCode, useHydrated, usePricedCart } from "@/lib/cart-store.ts";
 import {
   emptyCheckoutForm,
   validateCheckout,
@@ -13,7 +13,7 @@ import {
   type CheckoutField,
   type CheckoutForm,
 } from "@/lib/checkout.ts";
-import { OrderSummary } from "./OrderSummary.tsx";
+import { OrderSummary, PricingStatus } from "./OrderSummary.tsx";
 
 const fieldOrder: CheckoutField[] = ["name", "email", "phone", "address", "postalCode", "city", "acceptTerms"];
 
@@ -21,6 +21,7 @@ export function CheckoutView() {
   const hydrated = useHydrated();
   const { cart, clear } = useCart();
   const discount = useDiscountCode();
+  const pricing = usePricedCart(cart, discount.code);
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -31,8 +32,7 @@ export function CheckoutView() {
 
   if (!hydrated) return <p className="muted">Ladataan ostoskoria…</p>;
 
-  const totals = cartTotals(cart, discount.code ?? undefined);
-  if (totals.lines.length === 0) {
+  if (pricedLines(cart).length === 0) {
     return (
       <>
         <p>Ostoskorisi on tyhjä, joten tilattavaa ei ole.</p>
@@ -139,7 +139,11 @@ export function CheckoutView() {
 
       <aside className="summary" aria-labelledby="tilauksesi">
         <h2 id="tilauksesi">Tilauksesi</h2>
-        <OrderSummary totals={totals} discountCode={discount.code} />
+        {pricing.status === "ready" ? (
+          <OrderSummary totals={pricing.priced.totals} discountCode={pricing.priced.discountCode} />
+        ) : (
+          <PricingStatus failed={pricing.status === "failed"} />
+        )}
         <p>
           <Link href="/ostoskori">Muokkaa ostoskoria</Link>
         </p>

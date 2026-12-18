@@ -1,10 +1,4 @@
-import {
-  BUG_CART_COUNT_LINES,
-  BUG_DISCOUNT_STACKS,
-  BUG_FREE_SHIPPING_BEFORE_DISCOUNT,
-  BUG_NEGATIVE_QUANTITY,
-  BUG_STOCK_NOT_ENFORCED,
-} from "../bugs.config.ts";
+import { BUG_CART_COUNT_LINES, BUG_NEGATIVE_QUANTITY, BUG_STOCK_NOT_ENFORCED } from "../bugs.config.ts";
 import { getProduct, type Product } from "./products.ts";
 
 export interface CartLine {
@@ -14,28 +8,9 @@ export interface CartLine {
 
 export type Cart = readonly CartLine[];
 
-export const SHIPPING_CENTS = 590;
-export const FREE_SHIPPING_FROM_CENTS = 5000;
-
-/** Discount codes and their percentage off the subtotal. */
-const discountCodes: Readonly<Record<string, number>> = {
-  TERVE10: 10,
-};
-
-/** Trims and upper-cases a code, so " terve10" and "TERVE10" are the same. */
-export function normalizeCode(code: string): string {
-  return code.trim().toUpperCase();
-}
-
-export function discountPercent(code: string): number | undefined {
-  if (BUG_DISCOUNT_STACKS) {
-    // Several codes separated by spaces add up.
-    const parts = normalizeCode(code).split(/\s+/).map((c) => discountCodes[c]);
-    if (parts.some((p) => p === undefined)) return undefined;
-    return (parts as number[]).reduce((sum, p) => sum + p, 0);
-  }
-  return discountCodes[normalizeCode(code)];
-}
+// This module runs in the browser too (the cart lives in localStorage), so it
+// holds only cart handling. Discounts, shipping and totals are in pricing.ts,
+// which only the server uses.
 
 function clamp(quantity: number, product: Product): number {
   const max = BUG_STOCK_NOT_ENFORCED ? Infinity : product.stock;
@@ -78,42 +53,15 @@ export interface PricedLine {
   lineTotalCents: number;
 }
 
-export interface CartTotals {
-  lines: PricedLine[];
-  subtotalCents: number;
-  discountCents: number;
-  shippingCents: number;
-  totalCents: number;
-}
-
-/** Prices the cart. Unknown products are skipped. */
-export function cartTotals(cart: Cart, discountCode?: string): CartTotals {
+/** The cart's lines with product data and line totals. Unknown products are skipped. */
+export function pricedLines(cart: Cart): PricedLine[] {
   const lines: PricedLine[] = [];
   for (const line of cart) {
     const product = getProduct(line.productId);
     if (!product) continue;
     lines.push({ product, quantity: line.quantity, lineTotalCents: product.priceCents * line.quantity });
   }
-  const subtotalCents = lines.reduce((sum, l) => sum + l.lineTotalCents, 0);
-  const percent = discountCode ? (discountPercent(discountCode) ?? 0) : 0;
-  const discountCents = Math.round((subtotalCents * percent) / 100);
-  const afterDiscount = subtotalCents - discountCents;
-  const shippingBase = BUG_FREE_SHIPPING_BEFORE_DISCOUNT ? subtotalCents : afterDiscount;
-  const shippingCents =
-    lines.length === 0 || shippingBase >= FREE_SHIPPING_FROM_CENTS ? 0 : SHIPPING_CENTS;
-  return {
-    lines,
-    subtotalCents,
-    discountCents,
-    shippingCents,
-    totalCents: afterDiscount + shippingCents,
-  };
-}
-
-/** How much more to buy for free shipping; 0 when shipping is already free or the cart is empty. */
-export function freeShippingRemainingCents(totals: CartTotals): number {
-  if (totals.shippingCents === 0) return 0;
-  return FREE_SHIPPING_FROM_CENTS - (totals.subtotalCents - totals.discountCents);
+  return lines;
 }
 
 /**
