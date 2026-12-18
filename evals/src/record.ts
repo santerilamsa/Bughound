@@ -3,6 +3,8 @@
  *   run.json        how the run was made and everything the agents reported
  *   judgments.json  which planted bug each finding describes
  *   score.json      the numbers
+ *   trace.jsonl     every step of every agent (see @bughound/orchestrator trace.ts),
+ *                   with screenshots/ next to it
  */
 import type { Finding, Report } from "@bughound/findings-mcp";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -26,6 +28,8 @@ export interface RunRecord {
     maxTurns: number;
     budgetUsd: number;
     promptsVersion: string;
+    /** "summarized" when thinking summaries were asked for (API runner). */
+    thinkingDisplay?: string;
     costUsd: number;
     /** True when the budget ran out, so agents stopped early. */
     budgetExceeded: boolean;

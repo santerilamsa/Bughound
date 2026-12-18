@@ -24,6 +24,8 @@ export interface RunConfig {
   headless: boolean;
   /** Spending cap for the whole run, shared by all its agents. */
   budget?: Budget;
+  /** API runner only: "summarized" returns readable thinking for the trace (see AgentOptions). */
+  thinkingDisplay?: "summarized";
   onEvent?: (event: AgentEvent) => void;
   /** Defaults to the real Claude API; tests pass a scripted model. */
   createMessage?: CreateMessage;
@@ -101,6 +103,7 @@ function base(cfg: RunConfig, agent: string) {
     maxTurns: cfg.maxTurns,
     createMessage: cfg.createMessage ?? claudeCreateMessage(),
     ...(cfg.budget ? { budget: cfg.budget } : {}),
+    ...(cfg.thinkingDisplay ? { thinkingDisplay: cfg.thinkingDisplay } : {}),
     ...(cfg.onEvent ? { onEvent: cfg.onEvent } : {}),
   };
 }

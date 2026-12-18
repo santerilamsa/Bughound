@@ -7,6 +7,8 @@
  * --testers is how many testers run at the same time, not how many areas are
  * tested: every area of the plan is. Costs real money: every turn is a Claude
  * API call, so --budget caps what one run may spend (default $0.50).
+ * Every step is saved to data/<run>/trace.jsonl; --thinking-summaries asks the
+ * API for readable thinking in it (visibility only, the model thinks the same).
  */
 import { createBudget, DEFAULT_MAX_TURNS, hasPrice, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
 import { openStore } from "@bughound/findings-mcp";
@@ -16,6 +18,7 @@ import { parseArgs } from "node:util";
 import { runBugHound } from "./bughound.ts";
 import type { QueueEvent } from "./queue.ts";
 import { RunFailedError } from "./run.ts";
+import { createTraceRecorder } from "./trace.ts";
 
 const { values } = parseArgs({
   options: {
@@ -27,6 +30,7 @@ const { values } = parseArgs({
     effort: { type: "string", default: "high" },
     budget: { type: "string", default: process.env.BUGHOUND_BUDGET ?? "0.50" },
     headed: { type: "boolean", default: false },
+    "thinking-summaries": { type: "boolean", default: false },
   },
 });
 
@@ -42,6 +46,16 @@ const dataDir = resolve(import.meta.dirname, "..", "..", "..", "data");
 const outputDir = join(dataDir, runId);
 mkdirSync(outputDir, { recursive: true });
 
+const thinkingDisplay = values["thinking-summaries"] ? ("summarized" as const) : undefined;
+const trace = createTraceRecorder(outputDir, {
+  runId,
+  runner: "api",
+  model: values.model,
+  effort,
+  url: values.url,
+  ...(thinkingDisplay ? { thinkingDisplay } : {}),
+});
+
 const cfg: RunConfig = {
   url: values.url,
   runId,
@@ -52,7 +66,11 @@ const cfg: RunConfig = {
   outputDir,
   headless: !values.headed,
   budget,
-  onEvent: logAgent,
+  ...(thinkingDisplay ? { thinkingDisplay } : {}),
+  onEvent: (e) => {
+    trace.agent(e);
+    logAgent(e);
+  },
 };
 
 console.log(`Ajo ${runId} · ${cfg.model} (${effort}) · ${cfg.url} · budjetti ${usd(budget.limitUsd)}`);
@@ -60,7 +78,10 @@ console.log(`Ajo ${runId} · ${cfg.model} (${effort}) · ${cfg.url} · budjetti 
 const run = await runBugHound(cfg, {
   testers: Number(values.testers),
   maxAttempts: Number(values.attempts),
-  onEvent: logQueue,
+  onEvent: (e) => {
+    trace.queue(e);
+    logQueue(e);
+  },
   onPlan: (areas) => console.log(`\nTestisuunnitelma: ${areas.join(", ")}\n`),
 }).catch((err: unknown) => {
   console.error(`Ajo epäonnistui: ${err instanceof Error ? err.message : err}`);

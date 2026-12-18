@@ -10,10 +10,13 @@
  *          --judge llm|manual             who matches findings to bugs
  *          --judge-model <id>             default claude-haiku-5-5
  *          --rejudge                      throw away saved verdicts
+ *          --thinking-summaries           API runner: readable thinking in the trace
+ *
+ * Every run also saves each agent step to evals/results/<run>/trace.jsonl.
  */
 import { claudeCodeAgents, claudeCodeCreateMessage, claudeCreateMessage, claudeVersion, createBudget, DEFAULT_MAX_TURNS, hasPrice, PROMPTS_VERSION, type RunConfig } from "@bughound/agents";
 import { openStore } from "@bughound/findings-mcp";
-import { runBugHound } from "@bughound/orchestrator";
+import { createTraceRecorder, runBugHound } from "@bughound/orchestrator";
 import { mkdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -35,6 +38,7 @@ const { values, positionals } = parseArgs({
     runner: { type: "string", default: "api" },
     "judge-model": { type: "string", default: "claude-haiku-5-5" },
     rejudge: { type: "boolean", default: false },
+    "thinking-summaries": { type: "boolean", default: false },
     port: { type: "string", default: "4200" },
     testers: { type: "string", default: "2" },
     attempts: { type: "string", default: "2" },
@@ -145,6 +149,18 @@ async function runAgents(): Promise<RunRecord> {
   console.log("Rakennetaan Bugikauppa…");
   const shop = await startShop(bugs, Number(values.port));
   const started = Date.now();
+  // Claude Code cannot ask for thinking summaries, so the flag is for the API runner only.
+  const thinkingDisplay = values["thinking-summaries"] && !version ? ("summarized" as const) : undefined;
+  const trace = createTraceRecorder(join(resultsDir, runId), {
+    runId,
+    runner: version ? "claude-code" : "api",
+    ...(version ? { claudeCodeVersion: version } : {}),
+    model: values.model,
+    effort,
+    url: shop.url,
+    ...(thinkingDisplay ? { thinkingDisplay } : {}),
+    bugs,
+  });
   const cfg: RunConfig = {
     url: shop.url,
     runId,
@@ -155,12 +171,19 @@ async function runAgents(): Promise<RunRecord> {
     outputDir,
     headless: true,
     budget,
+    ...(thinkingDisplay ? { thinkingDisplay } : {}),
     onEvent: (e) => {
+      trace.agent(e);
       if (e.type === "done") console.log(`${e.agent} valmis: ${e.reason}, ${e.turns} kierrosta, $${e.total.costUsd.toFixed(3)}`);
     },
   };
   const agents = version ? claudeCodeAgents() : undefined;
-  const run = await runBugHound(cfg, { testers, maxAttempts: Number(values.attempts), ...(agents ? { agents } : {}) }).finally(shop.stop);
+  const run = await runBugHound(cfg, {
+    testers,
+    maxAttempts: Number(values.attempts),
+    onEvent: trace.queue,
+    ...(agents ? { agents } : {}),
+  }).finally(shop.stop);
 
   const store = openStore(db);
   const findings = store.listFindings(runId);
@@ -178,6 +201,7 @@ async function runAgents(): Promise<RunRecord> {
       maxTurns,
       budgetUsd: budget.limitUsd,
       promptsVersion: PROMPTS_VERSION,
+      ...(thinkingDisplay ? { thinkingDisplay } : {}),
       costUsd: run.costUsd,
       budgetExceeded: budget.exceeded(),
       failedAgents: run.dead.map((d) => d.jobId),
