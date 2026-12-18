@@ -1,0 +1,30 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.002,
+  "bugs": {
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 1,
+      "title": "Discount code stacks when applied repeatedly",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Matches the defect."
+    },
+    {
+      "findingId": 2,
+      "title": "Order confirmation drops the discount",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "Matches the defect."
+    },
+    {
+      "findingId": 3,
+      "title": "Empty search lists every product",
+      "bug": null,
+      "reason": "Not one of the listed defects."
+    }
+  ]
+}

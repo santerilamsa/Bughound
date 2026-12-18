@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EventLog } from "@/live/EventLog";
-import { agentName, formatCost, formatTime } from "@/live/format";
+import { agentName, formatCost, formatPercent as percent, formatTime } from "@/live/format";
 import { LaneLegend, Lanes } from "@/live/Lanes";
 import type { LinkedFinding } from "./analyze";
 import { FindingList } from "./FindingList";
@@ -13,7 +13,6 @@ import { StepDetail } from "./StepDetail";
 import { Summary } from "./Summary";
 
 const runner: Record<string, string> = { "claude-code": "Claude Code -tilaus", api: "Claude API" };
-const percent = (n: number | null | undefined) => (n === null || n === undefined ? "–" : `${Math.round(n * 100)} %`);
 
 /** One recorded run: the live view's lanes and log, plus step details, findings with verdicts and a summary. */
 export function TraceViewer({ run, initialStep }: { run: RunPage; initialStep: string | null }) {
@@ -52,6 +51,10 @@ export function TraceViewer({ run, initialStep }: { run: RunPage; initialStep: s
               Ajot
             </a>
             <span className="text-muted-foreground"> / {run.id}</span>
+            <span className="text-muted-foreground"> · </span>
+            <a href={`/vertaa?a=${encodeURIComponent(run.id)}`} className="font-medium text-primary underline underline-offset-4">
+              Vertaa toiseen ajoon
+            </a>
           </p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-primary">Ajon jälki</h1>
           <p className="text-muted-foreground">

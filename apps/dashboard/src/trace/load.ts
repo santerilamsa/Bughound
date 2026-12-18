@@ -29,14 +29,33 @@ function readJson<T>(path: string): T | undefined {
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : undefined;
 }
 
+/** The eval's settings, saved in run.json and score.json; the trace header lacks the limits. */
+export interface RunSettings {
+  testers?: number;
+  maxTurns?: number;
+  budgetUsd?: number;
+  costUsd: number;
+  durationSeconds: number;
+}
+
 interface RunJson {
   bugs: string[];
-  settings?: { costUsd: number; durationSeconds: number };
+  settings?: RunSettings;
   findings: RunFinding[];
 }
 
-interface ScoreJson {
-  findings: { total: number; correct: number; duplicates: number; recall: number | null; precision: number | null };
+/** score.json (evals/src/score.ts). `correct` counts duplicates too. */
+export interface ScoreJson {
+  settings?: RunSettings;
+  findings: {
+    total: number;
+    correct: number;
+    duplicates: number;
+    found?: string[];
+    missed?: string[];
+    recall: number | null;
+    precision: number | null;
+  };
 }
 
 export interface RunListItem {
@@ -101,19 +120,25 @@ export interface RunPage {
   symptoms: Record<string, string>;
   judged: boolean;
   score?: ScoreJson["findings"];
+  settings?: RunSettings;
 }
 
 export function loadRun(id: string): RunPage | undefined {
   const found = runDir(id);
-  if (!found) return undefined;
-  const { header, lines } = readTrace(join(found.dir, TRACE_FILE));
-  const run = readJson<RunJson>(join(found.dir, "run.json"));
-  const judgments = readJson<JudgmentsFile>(join(found.dir, "judgments.json"));
-  const score = readJson<ScoreJson>(join(found.dir, "score.json"));
+  return found && readRun(found.dir, id, found.source);
+}
+
+/** Reads a run folder: the trace and the eval's files next to it, where they exist. */
+export function readRun(dir: string, id: string, source: RunSource): RunPage {
+  const { header, lines } = readTrace(join(dir, TRACE_FILE));
+  const run = readJson<RunJson>(join(dir, "run.json"));
+  const judgments = readJson<JudgmentsFile>(join(dir, "judgments.json"));
+  const score = readJson<ScoreJson>(join(dir, "score.json"));
   const view = buildRunView(lines);
+  const settings = run?.settings ?? score?.settings;
   return {
     id,
-    source: found.source,
+    source,
     header,
     view,
     summary: summarize(view),
@@ -121,5 +146,6 @@ export function loadRun(id: string): RunPage | undefined {
     symptoms: judgments?.bugs ?? {},
     judged: judgments !== undefined,
     ...(score ? { score: score.findings } : {}),
+    ...(settings ? { settings } : {}),
   };
 }

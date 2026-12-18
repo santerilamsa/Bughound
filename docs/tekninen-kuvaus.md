@@ -77,6 +77,15 @@ Jokainen ajo kirjoittaa tiedoston `trace.jsonl`: `pnpm agents` kansioon `data/<a
 
 **Katselin.** Hallintapaneelin sivu `/ajot` listaa ajot, joilla on jälki (`evals/results/`, `data/` ja keksitty esimerkkiajo `apps/dashboard/src/trace/fixtures/`), ja `/ajot/<ajo>` näyttää yhden ajon. Palvelin lukee jäljen levyltä (`@bughound/orchestrator/trace-file`, joka ei tarvitse ajonaikana muuta kuin `node:fs`:n) ja rakentaa siitä saman näkymätilan kuin Live-ajo (`src/live/state.ts`). Askeleeseen liitetään agentin edeltävä teksti ja ajattelun määrä, ja kierroksen hinta jaetaan tasan kierroksen kutsuille. Löydökset (`run.json`) yhdistetään `create_finding`-kutsuun palvelimen palauttaman id:n tai agentin ja otsikon perusteella, ja tuomiot (`judgments.json`) merkitään samassa järjestyksessä kuin eval laskee duplikaatit. `?askel=<seq>` avaa askeleen suoraan. Claude Code -ajossa kierroksen hinta on arvio (viestin ensimmäisen rivin käyttö); agentin kokonaishinta tulee `done`-tapahtumasta.
 
+**Vertailu.** `/vertaa?a=<ajo>&b=<ajo>` asettaa kaksi ajoa rinnakkain; A on lähtötaso ja B muutos. Ajot valitaan `/ajot`-listan valintaruuduilla (tavallinen GET-lomake, `?ajo=…&ajo=…`, jolloin vanhempi ajo on A) tai ajon sivun linkistä "Vertaa toiseen ajoon". Sivu näyttää:
+
+* **asetukset** jäljen otsakkeesta ja `run.json`:sta (kierrosraja ja testaajien määrä puuttuvat otsakkeesta): eroavat rivit korostetaan, koska ne ovat kokeen muuttuja, esimerkiksi työkalukuvaukset v1 → v2
+* **mittarit** ja muutos B − A: recall ja precision tulevat `score.json`:sta tai sen puuttuessa tuomioista, muut luvut (hinta, kesto, kierrokset, kutsut, virheet) jäljestä; vihreä tarkoittaa parempaa, punainen huonompaa
+* **istutetut bugit**: löysikö kumpikin ajo bugin, ja linkki askeleeseen, jolla agentti tallensi löydöksen; "Ei päällä", jos bugi ei ollut ajossa päällä, ja "Ei arvioitu", jos ajolla ei ole tuomioita
+* **käyttäytyminen**: agenttien kierrokset, kutsut ja hinta (agentti, joka puuttuu toisesta ajosta, näkyy viivana), työkalujen käyttömäärät ja kaksi aikajanaa samalla aika-asteikolla, jolloin tahdin ero näkyy suoraan
+
+Vertailulogiikka on puhtaina funktioina tiedostossa `apps/dashboard/src/trace/compare.ts`, ja sitä testataan kahdella keksityllä esimerkkiajolla (`esimerkkiajo` v1 ja `esimerkkiajo-v2` v2, jossa on eri agenttijoukko). Selaimelle lähetetään aikajanoja varten kevennetty näkymä ilman työkalujen vastaustekstejä.
+
 ## Evalit
 
 `evals/` mittaa, kuinka hyvin ajo onnistui, vertaamalla löydöksiä istutettuihin bugeihin.
