@@ -56,14 +56,63 @@ export function screenshotName(call: Pick<ToolCall, "input">) {
   return typeof input?.filename === "string" ? input.filename : "nimetön kuva";
 }
 
+const PREVIEW_LENGTH = 60;
+
+/**
+ * A one-line glimpse of code an agent ran: whitespace collapsed, the
+ * `async (page) => {` / `() =>` wrapper dropped, cut at `max` characters.
+ */
+export function codePreview(code: string, max = PREVIEW_LENGTH) {
+  let body = code.replace(/\s+/g, " ").trim();
+  const wrapper = /^(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>\s*/.exec(body);
+  if (wrapper) {
+    body = body.slice(wrapper[0].length);
+    if (body.startsWith("{") && body.endsWith("}")) body = body.slice(1, -1).trim();
+    else if (body.startsWith("(") && body.endsWith(")")) body = body.slice(1, -1).trim();
+  }
+  return body.length > max ? `${body.slice(0, max - 1).trimEnd()}…` : body;
+}
+
+/** Field names of a `browser_fill_form` call: "Nimi, Sähköposti". */
+function formFields(fields: unknown) {
+  if (!Array.isArray(fields)) return [];
+  return fields
+    .map((f) => (f && typeof f === "object" && typeof (f as { name?: unknown }).name === "string" ? (f as { name: string }).name : ""))
+    .filter(Boolean);
+}
+
 /** What a tool call does, in words. */
 export function describeCall(call: Pick<ToolCall, "tool" | "input">) {
   const input = (call.input ?? {}) as Record<string, unknown>;
   const str = (key: string) => (typeof input[key] === "string" ? (input[key] as string) : "");
   const target = str("element") || str("target");
+  const withCode = (label: string, code: string) => (code ? `${label}: ${codePreview(code)}` : label);
   switch (call.tool) {
     case "browser_navigate":
       return `Avasi osoitteen ${str("url")}`;
+    case "browser_navigate_back":
+      return "Palasi edelliselle sivulle";
+    case "browser_fill_form": {
+      const names = formFields(input.fields);
+      if (names.length === 0) return "Täytti lomakkeen";
+      return names.length === 1 ? `Täytti kentän ${names[0]}` : `Täytti lomakkeen: ${names.join(", ")}`;
+    }
+    case "browser_find":
+      return `Etsi sivulta tekstiä ”${str("text")}”`;
+    case "browser_press_key":
+      return `Painoi näppäintä ${str("key")}`;
+    case "browser_hover":
+      return `Vei hiiren kohteen ${target} päälle`;
+    case "browser_wait_for":
+      return str("text") ? `Odotti tekstiä ”${str("text")}”` : "Odotti sivua";
+    case "browser_evaluate":
+      return withCode("Ajoi JavaScriptiä sivulla", str("function"));
+    case "browser_run_code_unsafe":
+      return withCode("Ajoi Playwright-koodia", str("code"));
+    case "browser_network_requests":
+      return "Tarkisti sivun verkkopyynnöt";
+    case "browser_console_messages":
+      return "Luki selaimen konsolin";
     case "browser_click":
       return `Klikkasi: ${target}`;
     case "browser_type":
