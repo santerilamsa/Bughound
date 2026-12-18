@@ -110,6 +110,8 @@ test("cart and discount code survive a page reload", async ({ page }) => {
   await page.goto("/ostoskori");
   await page.getByRole("textbox", { name: "Alennuskoodi" }).fill("TERVE10");
   await page.getByRole("button", { name: "Käytä" }).click();
+  // The server checks the code first; wait until the shop shows it in use.
+  await expect(page.getByText("Alennuskoodi TERVE10")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("link", { name: "Retkipullo" })).toBeVisible();
   await expect(summaryValue(page, "Alennus")).toHaveText("-2,99 €");
@@ -122,4 +124,30 @@ test("each browser has its own cart", async ({ page, browser }) => {
   await otherPage.goto("/ostoskori");
   await expect(otherPage.getByText("Ostoskorisi on tyhjä.")).toBeVisible();
   await other.close();
+});
+
+test("the shop advertises its discount code, and the code works", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("complementary", { name: "Tarjous" })).toHaveText(
+    "Käytä koodia TERVE10 – saat 10 % alennuksen.",
+  );
+
+  await addToCart(page, "teepannu"); // 34,90
+  await page.goto("/ostoskori");
+  const offer = page.getByRole("complementary", { name: "Tarjous" });
+  const code = await offer.locator("strong").textContent();
+  expect(code).toBe("TERVE10");
+
+  await page.getByRole("textbox", { name: "Alennuskoodi" }).fill(code!);
+  await page.getByRole("button", { name: "Käytä" }).click();
+  await expect(summaryValue(page, "Alennus")).toHaveText("-3,49 €");
+});
+
+test("a saved code the shop does not accept is dropped", async ({ page }) => {
+  await addToCart(page, "teepannu");
+  await page.evaluate(() => localStorage.setItem("bugikauppa:alennuskoodi", "ALE99"));
+  await page.goto("/ostoskori");
+  await expect(summaryValue(page, "Yhteensä")).toHaveText("40,80 €");
+  await expect(page.getByRole("textbox", { name: "Alennuskoodi" })).toBeVisible();
+  await expect(page.getByText("ALE99")).toHaveCount(0);
 });

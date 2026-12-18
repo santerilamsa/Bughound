@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ProductArt } from "@/components/ProductArt.tsx";
 import { ProductGrid } from "@/components/ProductCard.tsx";
-import { FREE_SHIPPING_FROM_CENTS } from "@/lib/cart.ts";
+import { Promo } from "@/components/Promo.tsx";
+import { FREE_SHIPPING_FROM_CENTS } from "@/lib/pricing.ts";
 import { formatPrice, products } from "@/lib/products.ts";
 
 export default function Home() {
@@ -15,6 +16,7 @@ export default function Home() {
             Arjen tavaraa keittiöön, toimistoon ja retkelle. Ilmainen toimitus yli{" "}
             {formatPrice(FREE_SHIPPING_FROM_CENTS)} tilauksiin.
           </p>
+          <Promo />
           <Link href="/tuotteet" className="button">
             Selaa kaikkia tuotteita
           </Link>

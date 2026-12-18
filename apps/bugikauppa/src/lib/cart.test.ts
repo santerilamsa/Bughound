@@ -1,17 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  addItem,
-  cartTotals,
-  discountPercent,
-  freeShippingRemainingCents,
-  normalizeCode,
-  itemCount,
-  parseCart,
-  removeItem,
-  setQuantity,
-  SHIPPING_CENTS,
-  type Cart,
-} from "./cart.ts";
+import { addItem, itemCount, parseCart, pricedLines, removeItem, setQuantity, type Cart } from "./cart.ts";
 
 describe("cart operations", () => {
   test("addItem adds a new line and increments an existing one", () => {
@@ -60,43 +48,6 @@ describe("cart operations", () => {
   });
 });
 
-describe("cartTotals", () => {
-  test("empty cart costs nothing, not even shipping", () => {
-    expect(cartTotals([])).toMatchObject({ subtotalCents: 0, shippingCents: 0, totalCents: 0 });
-  });
-
-  test("adds shipping below the free shipping limit", () => {
-    const totals = cartTotals(addItem([], "kahvimuki", 2)); // 25,80 €
-    expect(totals.subtotalCents).toBe(2580);
-    expect(totals.lines[0]?.lineTotalCents).toBe(2580);
-    expect(totals.shippingCents).toBe(SHIPPING_CENTS);
-    expect(totals.totalCents).toBe(2580 + SHIPPING_CENTS);
-  });
-
-  test("free shipping from 50 € after discount", () => {
-    expect(cartTotals(addItem([], "poytalamppu")).shippingCents).toBe(0); // 59,00 €
-    // 34,90 + 2 × 8,90 = 52,70 € is free; minus 10 % it is 47,43 € and shipping is charged
-    const cart = addItem(addItem([], "teepannu"), "muistikirja", 2);
-    expect(cartTotals(cart).shippingCents).toBe(0);
-    expect(cartTotals(cart, "TERVE10").shippingCents).toBe(SHIPPING_CENTS);
-  });
-
-  test("discount code gives 10 %, rounded to the nearest cent", () => {
-    const totals = cartTotals(addItem([], "kuulakarkikyna", 3), "terve10"); // 13,50 €
-    expect(totals.discountCents).toBe(135);
-    expect(totals.totalCents).toBe(1350 - 135 + SHIPPING_CENTS);
-  });
-
-  test("unknown discount code gives nothing", () => {
-    expect(discountPercent("ALE99")).toBeUndefined();
-    expect(cartTotals(addItem([], "kahvimuki"), "ALE99").discountCents).toBe(0);
-  });
-
-  test("skips lines for unknown products", () => {
-    expect(cartTotals([{ productId: "ei-ole", quantity: 2 }]).lines).toEqual([]);
-  });
-});
-
 describe("parseCart", () => {
   test("reads a saved cart", () => {
     const cart = addItem(addItem([], "kahvimuki", 2), "muistikirja");
@@ -131,24 +82,14 @@ describe("parseCart", () => {
   });
 });
 
-describe("normalizeCode", () => {
-  test("trims and upper-cases", () => {
-    expect(normalizeCode("  terve10 ")).toBe("TERVE10");
-  });
-});
-
-describe("freeShippingRemainingCents", () => {
-  test("tells how much is missing from free shipping", () => {
-    expect(freeShippingRemainingCents(cartTotals(addItem([], "kahvimuki")))).toBe(5000 - 1290);
-  });
-
-  test("counts the discount", () => {
-    const totals = cartTotals(addItem([], "kahvimuki"), "TERVE10"); // 12,90 - 1,29
-    expect(freeShippingRemainingCents(totals)).toBe(5000 - 1161);
-  });
-
-  test("is 0 when shipping is free or the cart is empty", () => {
-    expect(freeShippingRemainingCents(cartTotals(addItem([], "poytalamppu")))).toBe(0);
-    expect(freeShippingRemainingCents(cartTotals([]))).toBe(0);
+describe("pricedLines", () => {
+  test("adds product data and line totals, skipping unknown products", () => {
+    const lines = pricedLines([
+      { productId: "kahvimuki", quantity: 2 },
+      { productId: "ei-ole", quantity: 1 },
+    ]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ quantity: 2, lineTotalCents: 2580 });
+    expect(lines[0]?.product.id).toBe("kahvimuki");
   });
 });

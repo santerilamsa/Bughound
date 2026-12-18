@@ -26,3 +26,30 @@ export async function fillValidForm(page: Page, postalCode = "00100") {
   await page.getByRole("textbox", { name: "Postitoimipaikka" }).fill("Helsinki");
   await page.getByRole("checkbox", { name: "Hyväksyn toimitusehdot" }).check();
 }
+
+/**
+ * Loads the shop's pages and returns every JavaScript file the browser gets.
+ * Pricing runs on the server, so discount codes and shipping rules must never
+ * appear in these files: agents would read the rules from the bundle instead
+ * of testing the shop.
+ */
+export async function browserScripts(page: Page): Promise<Map<string, string>> {
+  const scripts = new Map<string, string>();
+  for (const path of ["/", "/tuotteet", "/tuotteet/teepannu", "/ostoskori", "/kassa"]) {
+    await page.goto(path);
+    const srcs = await page.locator("script[src]").evaluateAll((els) => els.map((e) => (e as HTMLScriptElement).src));
+    for (const src of srcs) {
+      if (scripts.has(src)) continue;
+      const response = await page.request.get(src);
+      expect(response.ok(), src).toBe(true);
+      scripts.set(src, await response.text());
+    }
+  }
+  return scripts;
+}
+
+/** Strings that would give away the pricing rules if found in the browser's JavaScript. */
+export const pricingSecrets: { name: string; pattern: RegExp }[] = [
+  { name: "discount code", pattern: /TERVE10/i },
+  { name: "shipping fee 590", pattern: /(?<![\w.])590(?![\w.])/ },
+];
