@@ -33,10 +33,10 @@ export async function fillValidForm(page: Page, postalCode = "00100") {
  * appear in these files: agents would read the rules from the bundle instead
  * of testing the shop.
  */
-export async function browserScripts(page: Page): Promise<Map<string, string>> {
+export async function browserScripts(page: Page, origin = ""): Promise<Map<string, string>> {
   const scripts = new Map<string, string>();
   for (const path of ["/", "/tuotteet", "/tuotteet/teepannu", "/ostoskori", "/kassa"]) {
-    await page.goto(path);
+    await page.goto(origin + path);
     const srcs = await page.locator("script[src]").evaluateAll((els) => els.map((e) => (e as HTMLScriptElement).src));
     for (const src of srcs) {
       if (scripts.has(src)) continue;
@@ -53,3 +53,24 @@ export const pricingSecrets: { name: string; pattern: RegExp }[] = [
   { name: "discount code", pattern: /TERVE10/i },
   { name: "shipping fee 590", pattern: /(?<![\w.])590(?![\w.])/ },
 ];
+
+/**
+ * Marks of the planted bugs. The flags are read only on the server, so none of
+ * these may appear in the browser's JavaScript, in either build.
+ */
+export const bugMarkers: { name: string; pattern: RegExp }[] = [
+  { name: "bug flag name", pattern: /BUG_[A-Z]/ },
+  { name: "bug flags file", pattern: /bugs\.config/ },
+];
+
+/**
+ * A script with what differs between any two builds of the same code taken
+ * out: server action ids (a hash salted per build) and the bundler's ids of
+ * the modules that contain them. Everything else, values included, must match.
+ */
+export const comparable = (script: string) =>
+  script
+    .replace(/"[0-9a-f]{40,}"/g, '"ID"') // server action id
+    .replace(/\.([ir])\(\d+\)/g, ".$1(#)") // a module imported by id
+    .replace(/\],\d+\)/g, "],#)") // a module's exports
+    .replace(/\b\d+(?=(?:,\d+)*,[\w$]+=>)/g, "#"); // a module's ids where it is defined

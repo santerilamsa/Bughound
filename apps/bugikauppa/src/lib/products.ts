@@ -1,5 +1,3 @@
-import { BUG_SEARCH_CASE_SENSITIVE } from "../bugs.config.ts";
-
 export type Category = "keittiö" | "toimisto" | "vapaa-aika";
 
 export interface Product {
@@ -98,21 +96,6 @@ export const products: readonly Product[] = [
 
 export function getProduct(id: string): Product | undefined {
   return products.find((p) => p.id === id);
-}
-
-export interface ProductQuery {
-  search?: string;
-  category?: string;
-}
-
-export function findProducts({ search = "", category }: ProductQuery = {}): Product[] {
-  const lower = (s: string) => (BUG_SEARCH_CASE_SENSITIVE ? s : s.toLocaleLowerCase("fi"));
-  const term = lower(search.trim());
-  return products.filter(
-    (p) =>
-      (!category || p.category === category) &&
-      (!term || lower(p.name).includes(term) || lower(p.description).includes(term)),
-  );
 }
 
 /** Formats cents as euros, e.g. 1290 -> "12,90 €". */

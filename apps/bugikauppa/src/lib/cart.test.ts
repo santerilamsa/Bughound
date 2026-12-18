@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addItem, itemCount, parseCart, pricedLines, removeItem, setQuantity, type Cart } from "./cart.ts";
+import { addItem, changeCart, itemCount, parseCart, parseCartChange, pricedLines, removeItem, setQuantity, type Cart } from "./cart.ts";
 
 describe("cart operations", () => {
   test("addItem adds a new line and increments an existing one", () => {
@@ -91,5 +91,63 @@ describe("pricedLines", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ quantity: 2, lineTotalCents: 2580 });
     expect(lines[0]?.product.id).toBe("kahvimuki");
+  });
+});
+
+describe("changeCart (the server side of every cart change)", () => {
+  const json = (cart: Cart) => JSON.stringify(cart);
+
+  test("adds what the customer typed and reports the count", () => {
+    const state = changeCart("[]", { op: "add", productId: "kahvimuki", quantity: "2" });
+    expect(state).toEqual({ cart: [{ productId: "kahvimuki", quantity: 2 }], count: 2, atLimit: [] });
+  });
+
+  test.each(["2.5", "0", "-1", "", "abc"])("refuses the quantity %j with an error", (quantity) => {
+    const state = changeCart("[]", { op: "add", productId: "poytalamppu", quantity });
+    expect(state.cart).toEqual([]);
+    expect(state.error).toBe("Anna määräksi kokonaisluku, vähintään 1.");
+  });
+
+  test("refuses more than is left in stock, and says when a product is full", () => {
+    const one = changeCart("[]", { op: "add", productId: "poytalamppu", quantity: "1" }); // stock 3
+    expect(changeCart(json(one.cart), { op: "add", productId: "poytalamppu", quantity: "3" })).toMatchObject({
+      cart: one.cart,
+      error: "Voit lisätä enintään 2 kpl.",
+    });
+    const full = changeCart(json(one.cart), { op: "add", productId: "poytalamppu", quantity: "2" });
+    expect(full).toMatchObject({ count: 3, atLimit: ["poytalamppu"] });
+    expect(full.error).toBeUndefined();
+  });
+
+  test("a quantity field set below 1 leaves the cart as it was", () => {
+    const cart = addItem([], "kahvimuki", 2);
+    expect(changeCart(json(cart), { op: "set", productId: "kahvimuki", quantity: 0 }).cart).toEqual(cart);
+    expect(changeCart(json(cart), { op: "set", productId: "kahvimuki", quantity: -1 }).cart).toEqual(cart);
+    expect(changeCart(json(cart), { op: "set", productId: "kahvimuki", quantity: 5 }).cart).toEqual([
+      { productId: "kahvimuki", quantity: 5 },
+    ]);
+  });
+
+  test("remove and read; the sent cart is checked like a saved one", () => {
+    const cart = addItem(addItem([], "kahvimuki"), "muistikirja");
+    expect(changeCart(json(cart), { op: "remove", productId: "kahvimuki" }).cart).toEqual([
+      { productId: "muistikirja", quantity: 1 },
+    ]);
+    expect(changeCart('[{"productId":"poytalamppu","quantity":50}]', { op: "read" })).toEqual({
+      cart: [{ productId: "poytalamppu", quantity: 3 }],
+      count: 3,
+      atLimit: ["poytalamppu"],
+    });
+  });
+
+  test("parseCartChange accepts only well-formed changes", () => {
+    expect(parseCartChange({ op: "add", productId: "kahvimuki", quantity: "2" })).toEqual({
+      op: "add",
+      productId: "kahvimuki",
+      quantity: "2",
+    });
+    expect(parseCartChange({ op: "set", productId: "kahvimuki", quantity: Infinity })).toEqual({ op: "read" });
+    expect(parseCartChange({ op: "add", productId: "kahvimuki", quantity: 2 })).toEqual({ op: "read" });
+    expect(parseCartChange(null)).toEqual({ op: "read" });
   });
 });

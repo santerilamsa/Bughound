@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { priceCart } from "../app/ostoskori/actions.ts";
-import { addItem, parseCart, removeItem, setQuantity, type Cart } from "./cart.ts";
+import { priceCart, updateCart } from "../app/ostoskori/actions.ts";
+import { readCartLines, type Cart, type CartChange, type CartState } from "./cart-lines.ts";
 import type { PricedCart } from "./pricing.ts";
 
 // The cart lives in the browser (localStorage), so every visitor – and every
@@ -62,21 +62,69 @@ function storedValue<T>(key: string, parse: (raw: string | null) => T) {
   return { get, set, use };
 }
 
-const cartStore = storedValue("bugikauppa:ostoskori", parseCart);
+const cartStore = storedValue("bugikauppa:ostoskori", readCartLines);
+
+/** What the server last said about the saved cart: the header count and full products. */
+type CartInfo = Pick<CartState, "count" | "atLimit">;
+
+function readCartInfo(raw: string | null): CartInfo {
+  try {
+    const data = JSON.parse(raw ?? "");
+    if (typeof data?.count === "number" && Array.isArray(data.atLimit)) return data;
+  } catch {
+    // fall through
+  }
+  return { count: 0, atLimit: [] };
+}
+
+const infoStore = storedValue("bugikauppa:ostoskori-tila", readCartInfo);
 
 // The server checks the code again whenever it prices the cart.
 const discountStore = storedValue("bugikauppa:alennuskoodi", (raw) => (raw?.trim() ? raw : null));
 
-const saveCart = (cart: Cart) => cartStore.set(JSON.stringify(cart));
+// Every change is made by the server (the shop's rules stay there). Changes
+// run one at a time, each on the cart the previous one left, so quick typing
+// in a quantity field cannot apply them out of order.
+let queue: Promise<unknown> = Promise.resolve();
+
+function change(request: CartChange): Promise<CartState> {
+  const run = queue.then(async () => {
+    const state = await updateCart(JSON.stringify(cartStore.get()), request);
+    cartStore.set(state.cart.length > 0 ? JSON.stringify(state.cart) : null);
+    infoStore.set(state.cart.length > 0 ? JSON.stringify({ count: state.count, atLimit: state.atLimit }) : null);
+    return state;
+  });
+  queue = run.catch(() => {});
+  return run;
+}
+
+// Once per page load the server checks the saved cart, so a stale or edited
+// one is put right and the header count is up to date.
+let checked = false;
 
 export function useCart() {
+  useEffect(() => {
+    if (checked) return;
+    checked = true;
+    if (cartStore.get().length > 0) change({ op: "read" }).catch(() => {});
+  }, []);
+  const info = infoStore.use();
   return {
     cart: cartStore.use(),
-    add: (productId: string, quantity = 1) => saveCart(addItem(cartStore.get(), productId, quantity)),
-    setQuantity: (productId: string, quantity: number) =>
-      saveCart(setQuantity(cartStore.get(), productId, quantity)),
-    remove: (productId: string) => saveCart(removeItem(cartStore.get(), productId)),
-    clear: () => cartStore.set(null),
+    count: info.count,
+    atLimit: info.atLimit,
+    /** Adds `quantity` as the customer typed it; the result's `error` says why nothing was added. */
+    add: (productId: string, quantity: string) => change({ op: "add", productId, quantity }),
+    setQuantity: (productId: string, quantity: number) => {
+      change({ op: "set", productId, quantity }).catch(() => {});
+    },
+    remove: (productId: string) => {
+      change({ op: "remove", productId }).catch(() => {});
+    },
+    clear: () => {
+      cartStore.set(null);
+      infoStore.set(null);
+    },
   };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { findProducts, formatPrice, getProduct, products } from "./products.ts";
+import { formatPrice, getProduct, products } from "./products.ts";
+import { findProducts } from "./search.ts";
 
 describe("products", () => {
   test("ids are unique and prices are positive whole cents", () => {

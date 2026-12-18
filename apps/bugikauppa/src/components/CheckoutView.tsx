@@ -4,15 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { submitOrder } from "@/app/kassa/actions.ts";
-import { pricedLines } from "@/lib/cart.ts";
+import { pricedLines } from "@/lib/cart-lines.ts";
 import { useCart, useDiscountCode, useHydrated, usePricedCart } from "@/lib/cart-store.ts";
-import {
-  emptyCheckoutForm,
-  validateCheckout,
-  type CheckoutErrors,
-  type CheckoutField,
-  type CheckoutForm,
-} from "@/lib/checkout.ts";
+import { emptyCheckoutForm, type CheckoutErrors, type CheckoutField, type CheckoutForm } from "@/lib/checkout-form.ts";
 import { OrderSummary, PricingStatus } from "./OrderSummary.tsx";
 
 const fieldOrder: CheckoutField[] = ["name", "email", "phone", "address", "postalCode", "city", "acceptTerms"];
@@ -56,11 +50,7 @@ export function CheckoutView() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (sending) return;
-    const clientErrors = validateCheckout(form);
-    if (Object.keys(clientErrors).length > 0) {
-      showErrors(clientErrors, "Tarkista lomakkeen tiedot.");
-      return;
-    }
+    // The server checks the form and answers with the errors to show.
     setSending(true);
     setMessage("");
     try {

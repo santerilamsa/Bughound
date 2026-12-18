@@ -11,7 +11,7 @@ async function withBug(name: keyof typeof flags) {
     checkout: await import("./lib/checkout.ts"),
     orders: await import("./lib/orders.ts"),
     pricing: await import("./lib/pricing.ts"),
-    products: await import("./lib/products.ts"),
+    search: await import("./lib/search.ts"),
   };
 }
 
@@ -58,6 +58,11 @@ describe("each bug shows up when its flag is on", () => {
     let c = cart.addItem([], "teepannu");
     c = cart.addItem(c, "kahvimuki");
     c = cart.setQuantity(c, "kahvimuki", -1);
+    // The quantity field in the cart sends -1 to the server, which accepts it.
+    expect(cart.changeCart(JSON.stringify(c), { op: "set", productId: "teepannu", quantity: -2 }).cart).toContainEqual({
+      productId: "teepannu",
+      quantity: -2,
+    });
     expect(pricing.cartTotals(c).subtotalCents).toBe(3490 - 1290);
     // The negative line also survives saving and reloading the cart.
     expect(pricing.cartTotals(cart.parseCart(JSON.stringify(c))).subtotalCents).toBe(3490 - 1290);
@@ -66,17 +71,20 @@ describe("each bug shows up when its flag is on", () => {
   test("BUG_STOCK_NOT_ENFORCED", async () => {
     const { cart } = await withBug("BUG_STOCK_NOT_ENFORCED");
     expect(cart.addItem([], "poytalamppu", 10)).toEqual([{ productId: "poytalamppu", quantity: 10 }]);
+    const state = cart.changeCart("[]", { op: "add", productId: "poytalamppu", quantity: "10" });
+    expect(state).toMatchObject({ cart: [{ productId: "poytalamppu", quantity: 10 }], atLimit: [] });
   });
 
   test("BUG_CART_COUNT_LINES", async () => {
     const { cart } = await withBug("BUG_CART_COUNT_LINES");
     expect(cart.itemCount([{ productId: "kahvimuki", quantity: 3 }])).toBe(1);
+    expect(cart.changeCart("[]", { op: "add", productId: "kahvimuki", quantity: "3" }).count).toBe(1);
   });
 
   test("BUG_SEARCH_CASE_SENSITIVE", async () => {
-    const { products } = await withBug("BUG_SEARCH_CASE_SENSITIVE");
-    expect(products.findProducts({ search: "kahvimuki" })).toHaveLength(0);
-    expect(products.findProducts({ search: "Kahvimuki" })).toHaveLength(1);
+    const { search } = await withBug("BUG_SEARCH_CASE_SENSITIVE");
+    expect(search.findProducts({ search: "kahvimuki" })).toHaveLength(0);
+    expect(search.findProducts({ search: "Kahvimuki" })).toHaveLength(1);
   });
 
   test("BUG_POSTAL_CODE_4_DIGITS", async () => {

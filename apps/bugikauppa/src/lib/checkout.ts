@@ -1,27 +1,11 @@
 import { BUG_POSTAL_CODE_4_DIGITS } from "../bugs.config.ts";
+import type { CheckoutErrors, CheckoutField, CheckoutForm } from "./checkout-form.ts";
 
-export interface CheckoutForm {
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
-  postalCode: string;
-  city: string;
-  acceptTerms: boolean;
-}
+export { emptyCheckoutForm, type CheckoutErrors, type CheckoutField, type CheckoutForm } from "./checkout-form.ts";
 
-export type CheckoutField = keyof CheckoutForm;
-export type CheckoutErrors = Partial<Record<CheckoutField, string>>;
-
-export const emptyCheckoutForm: CheckoutForm = {
-  name: "",
-  email: "",
-  phone: "",
-  address: "",
-  postalCode: "",
-  city: "",
-  acceptTerms: false,
-};
+// Server-only: the form's rules. The browser sends the form as typed and shows
+// the errors the server returns (app/kassa/actions.ts), so these rules never
+// reach the browser's JavaScript.
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9][0-9 ()-]{5,19}$/;

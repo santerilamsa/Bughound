@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { BUGS_PORT, CLEAN_PORT } from "./e2e/ports.ts";
 import * as flags from "./src/bugs.config.ts";
 
 // E2E tests run against production builds on their own ports, so they never
@@ -8,8 +9,6 @@ import * as flags from "./src/bugs.config.ts";
 // - "puhdas" (clean): every bug flag off; the shop must work correctly.
 // - "bugit": every bug flag on; each planted bug must really show up.
 // The builds go to separate folders so they do not overwrite each other.
-const CLEAN_PORT = 4100;
-const BUGS_PORT = 4101;
 const CI = !!process.env.CI;
 
 // Both builds set every flag explicitly, so a flag left on in the shell or in

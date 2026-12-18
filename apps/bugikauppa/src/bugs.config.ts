@@ -9,9 +9,11 @@
  * the answer key in evals/src/bugs.ts. Never describe these bugs anywhere an
  * agent can read: prompts, tool descriptions or the shop's pages.
  *
- * Each flag reads its variable literally, so Next replaces it with a constant
- * at build time: the flag names never reach the browser, and with a flag off
- * the buggy branch is removed from the bundle.
+ * Only server code may import this file (the cart, pricing, checkout, order
+ * and search rules in src/lib). Next does not remove the unused branch of a
+ * flag from the browser's JavaScript, so a client component that imported a
+ * flag would ship both the correct and the buggy logic and show which bugs
+ * exist. src/client-code.test.ts and e2e/bugit/bundle.spec.ts guard this.
  */
 
 /** Free shipping is decided on the subtotal before the discount, not after it. */
