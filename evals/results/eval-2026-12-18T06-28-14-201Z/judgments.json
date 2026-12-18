@@ -1,0 +1,83 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.0022989499999999997,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 60,
+      "title": "Stock limit not enforced when adding to cart: 30 Kahvimuki in cart with only 25 in stock",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding 30 Kahvimuki to the cart with only 25 in stock succeeds without any error, which is the stock limit not being enforced."
+    },
+    {
+      "findingId": 61,
+      "title": "Huge quantity added to cart shows corrupted quantity and line/subtotal in scientific notation",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "A huge quantity far above the 12 in stock is accepted into the cart, so the root defect is the missing stock check, though the report's main point is the corrupted number formatting."
+    },
+    {
+      "findingId": 62,
+      "title": "Cart badge counts product lines, not pieces: shows '1 tuote' after adding 4 Kahvimuki",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header badge shows 1 after 4 Kahvimuki were added, counting product lines instead of pieces."
+    },
+    {
+      "findingId": 63,
+      "title": "Search for product name in lowercase returns nothing (e.g. 'kahvi' finds no Kahvimuki, while 'Kahvi' works)",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Lowercase or uppercase search queries fail to find capitalised product names, which is case-sensitive search."
+    },
+    {
+      "findingId": 64,
+      "title": "Negative quantity accepted in cart; line total, subtotal and total become negative",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "A cart quantity of -3 is accepted, producing negative line, subtotal and total amounts."
+    },
+    {
+      "findingId": 65,
+      "title": "Checkout accepts 4-digit postal code and creates order",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "The checkout accepts the 4-digit postal code 1234 and creates the order."
+    },
+    {
+      "findingId": 66,
+      "title": "Free-shipping message uses discounted subtotal, so it asks for more money than the Välisumma gap",
+      "bug": null,
+      "reason": "The report concerns the free-shipping hint text being computed from the discounted subtotal, a display inconsistency that is not the defect of shipping being wrongly free."
+    },
+    {
+      "findingId": 67,
+      "title": "Applying the same discount code twice stacks it (TERVE10 becomes -20%, then -50% after five times)",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Applying TERVE10 a second time stacks the discount to 20 % and beyond instead of applying once."
+    },
+    {
+      "findingId": 68,
+      "title": "Checkout accepts malformed email with double dot in domain (anna@test..fi) and creates order",
+      "bug": null,
+      "reason": "The checkout accepts the malformed email anna@test..fi, which matches none of the listed defects."
+    },
+    {
+      "findingId": 69,
+      "title": "Order confirmation omits discount line and shows total without discount",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The order confirmation drops the discount line and shows 18,80 € instead of the 17,51 € charged at checkout."
+    },
+    {
+      "findingId": 70,
+      "title": "Order with negative quantity can be placed and confirmed with negative total",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "A negative quantity (-3) is accepted into the cart and order, producing a negative total on the confirmation."
+    }
+  ]
+}
