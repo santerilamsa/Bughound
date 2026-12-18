@@ -2,25 +2,31 @@
 
 [![CI](https://github.com/santerilamsa/Bughound/actions/workflows/ci.yml/badge.svg)](https://github.com/santerilamsa/Bughound/actions/workflows/ci.yml)
 
-Tekoälyagentit testaavat verkkokaupan kuin ihmistestaaja ja raportoivat löytämänsä bugit. Kauppaan on istutettu kahdeksan bugia, joten tiedetään tarkalleen, mitä pitäisi löytyä, ja jokaisesta ajosta voi mitata, kuinka monta bugia agentit löysivät, montako väärää hälytystä tuli ja mitä ajo maksoi.
+**Tekoälyagentit testaavat verkkokauppaa kuin ihmistestaajat ja raportoivat löytämänsä bugit.**
 
-![Hallintapaneelin Live-ajo-näkymä: jokaisen agentin työkalukutsut aikajanalla ja löydökset kortteina](docs/kuvat/live-ajo.png)
+Kauppaan on istutettu tahallaan kahdeksan bugia. Koska oikeat vastaukset tiedetään, jokaisesta ajosta voidaan mitata kolme asiaa:
+
+- **Montako bugia agentit löysivät** (recall)
+- **Montako raporteista oli oikeita bugeja** eikä vääriä hälytyksiä (precision)
+- **Paljonko ajo maksoi**
+
+![Hallintapaneeli: jokaisen agentin toiminta aikajanalla ja löydetyt bugit kortteina](docs/kuvat/live-ajo.png)
 
 *Hallintapaneelin Live-ajo-näkymä esimerkkidatalla.*
 
 ## Tulokset
 
-Neljä eval-ajoa 16.12.2026: Claude Haiku 5.5, promptit v3, enintään 80 kierrosta agenttia kohden. Kolmessa ajossa kaikki kahdeksan bugia olivat päällä, neljännessä ei yhtään.
+Kolme ajoa, joissa kaikki kahdeksan bugia olivat päällä (Claude Haiku 5.5, 16.12.2026):
 
-| Ajo | Bugeja | Recall | Precision | Hinta | Kesto |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 8 | 6 / 8 (75 %) | 7 / 15 (47 %) | 0,21 $ | 7,5 min |
-| 2 | 8 | 8 / 8 (100 %) | 9 / 11 (82 %) | 0,24 $ | 13,4 min |
-| 3 | 8 | 8 / 8 (100 %) | 8 / 10 (80 %) | 0,21 $ | 7,3 min |
-| **Keskiarvo** | | **92 %** (± 14) | **70 %** (± 20) | **0,22 $** | **9,4 min** |
-| Puhdas kauppa | 0 | – | 8 väärää hälytystä | 0,30 $ | 54 min |
+| | Löydetyt bugit | Oikeita raportteja | Hinta | Kesto |
+| --- | --- | --- | --- | --- |
+| **Keskiarvo** | **92 %** | **70 %** | **0,22 $** | **9 min** |
+| Paras ajo | 8 / 8 | 82 % | 0,24 $ | 13 min |
+| Heikoin ajo | 6 / 8 | 47 % | 0,21 $ | 8 min |
 
-Kahdessa ajossa kolmesta agentit löysivät kaikki bugit, myös molemmat vaikeat. Ajojen välinen hajonta on silti suuri, joten yksittäinen ajo ei kerro paljon. Puhtaassa kaupassa jokainen löydös on väärä hälytys: agentit raportoivat esimerkiksi tiukempia lomaketarkistuksia ja käytettävyyshuomioita bugeina. Keskiarvon perässä on keskihajonta prosenttiyksikköinä. Precision ja recall on laskettu raportoijan yhdistämistä löydöksistä.
+- Agentit löysivät kahdessa ajossa kolmesta **kaikki bugit**, myös vaikeimmat.
+- Heikkous on **väärät hälytykset**: kaupassa, jossa ei ole yhtään bugia, agentit raportoivat silti 8 "bugia", esimerkiksi käytettävyyshuomioita.
+- Tulokset vaihtelevat paljon ajosta toiseen, joten **yksi ajo ei riitä mittaukseksi**.
 
 ## Miten se toimii
 
@@ -34,28 +40,20 @@ flowchart LR
   E[Evalit] -- vertaa oikeisiin bugeihin --> F
 ```
 
-1. **Suunnittelija** käy kaupan läpi ja jakaa sen testialueisiin, kuten haku, ostoskori ja kassa.
-2. **Testaajat** tutkivat alueita rinnakkain omissa selaimissaan ja tallentavat bugit toistovaiheineen.
-3. **Raportoija** yhdistää saman bugin päällekkäiset löydökset.
-4. **Evalit** vertaavat löydöksiä istutettuihin bugeihin ja laskevat recallin, precisionin ja hinnan.
+1. **Suunnittelija** käy kaupan läpi ja jakaa sen testialueisiin: haku, ostoskori, kassa.
+2. **Testaajat** tutkivat alueita rinnakkain omissa selaimissaan ja kirjaavat bugit toisto-ohjeineen.
+3. **Raportoija** yhdistää saman bugin päällekkäiset raportit.
+4. **Evalit** vertaavat raportteja oikeisiin bugeihin ja laskevat tuloksen.
 
-## Ajon jälki
+## Mikä tässä on erityistä
 
-Evalin luvut kertovat, **kuinka monta** bugia löytyi. Ajon jälki kertoo, **miksi**. Jokainen agentin askel tallentuu: mitä agentti teki, mitä sivu vastasi, kauanko askel kesti ja mitä se maksoi.
-
-Jälkeä luetaan hallintapaneelin sivulla **Ajot** (`pnpm dev` → http://localhost:3001/ajot). Siellä agentit näkyvät aikajanalla, ja jokaisesta löydöksestä pääsee askeleeseen, jossa agentti tallensi sen. Kaksi ajoa voi myös **verrata** rinnakkain, esimerkiksi työkalukuvaukset v1 ja v2.
-
-**Esimerkki:** ajossa [`eval-2026-12-18T06-28-14-201Z`](evals/results/eval-2026-12-18T06-28-14-201Z/) bugi *ilmainen toimitus lasketaan ennen alennusta* jäi löytymättä. Jäljestä näkee syyn: agentti tutki oikeaa kohtaa, mutta raportoi vihjetekstin eikä itse toimitusmaksua.
-
-Tarkemmin: [tekninen kuvaus](docs/tekninen-kuvaus.md#ajon-jälki).
-
-## Suunnittelupäätökset
-
-* **Bugit lippujen takana.** Jokaisen bugin voi kytkeä päälle tai pois. E2E-testit ajetaan sekä puhdasta kauppaa että kaikkien bugien kauppaa vastaan, joten jokainen bugi on todistetusti näkyvissä selaimessa. Liput korvataan buildissa vakioilla, joten agentti ei voi lukea niitä sivun koodista.
-* **Oma MCP-palvelin löydöksille.** Työkalujen kuvaukset ovat versioituja, ja jokainen löydös tallentaa kuvausversionsa. Näin voi mitata, miten työkalukuvausten muotoilu vaikuttaa löydettyjen bugien määrään.
-* **Oma agenttisilmukka.** Kun silmukka on kirjoitettu itse eikä otettu valmiina SDK:sta, jokaisesta työkalukutsusta syntyy tapahtuma hallintapaneelin aikajanalle ja ajon hinta lasketaan joka kierrokselta.
-* **Agentit eristetty.** Agentti näkee kaupan vain selaimen kautta. Se ajetaan repon ulkopuolella, koska repon dokumentaatio kertoo bugeista.
+- **Mitataan, ei arvata.** Agentin laatua ei arvioida demon perusteella, vaan toistettavasti tunnettua oikeaa vastausta vastaan.
+- **Jokainen askel tallentuu.** Jokainen agentin klikkaus, kesto ja hinta tallentuu, joten virheen syyn näkee jälkikäteen, ja kaksi ajoa voi verrata rinnakkain.
+- **Huijaaminen on estetty.** Agentti näkee kaupan vain selaimen kautta. Bugit päätetään palvelimella, joten niitä ei voi päätellä sivun koodista, ja testi valvoo tätä.
+- **Tutkimuskysymys.** Agentit kirjaavat bugit oman MCP-palvelimen kautta, ja sen työkalukuvaukset on versioitu. Näin voi mitata, **miten työkalujen kuvausteksti vaikuttaa agenttien tuloksiin**. Tästä tulee opinnäytetyöni aihe.
 
 ## Tekniikat
 
-TypeScript (pnpm workspaces) · Next.js · Model Context Protocol · Playwright · Claude API · SQLite + Drizzle · Tailwind CSS + shadcn/ui · Vitest
+TypeScript · Next.js · Model Context Protocol (MCP) · Playwright · Claude API · SQLite + Drizzle · Tailwind CSS + shadcn/ui · Vitest · GitHub Actions
+
+Tarkempi rakenne, istutetut bugit ja eval-ajojen komennot: [tekninen kuvaus](docs/tekninen-kuvaus.md).
