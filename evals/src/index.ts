@@ -11,7 +11,7 @@
  *          --judge-model <id>             default claude-haiku-5-5
  *          --rejudge                      throw away saved verdicts
  *          --thinking-summaries           API runner: readable thinking in the trace
- *          --descriptions v1|v2           findings tool descriptions the agents see (default: current)
+ *          --descriptions v1|v2|v3        findings tool descriptions the agents see (default: v2)
  *
  * Every run also saves each agent step to evals/results/<run>/trace.jsonl.
  */
@@ -56,7 +56,7 @@ if (command !== "run" && command !== "score") {
   console.log(`Käyttö:
   pnpm eval run   [--bugs all|none|BUG_A,BUG_B] [--model id] [--budget 0.50]   koko eval-ajo (maksaa API-kutsuja)
                   [--runner claude-code]                                       ... Claude-tilauksella, ei API-laskua
-                  [--descriptions v1|v2]                                       työkalukuvausten versio (oletus: uusin)
+                  [--descriptions v1|v2|v3]                                    työkalukuvausten versio (oletus: v2)
   pnpm eval score [--run latest|<ajo>] [--judge manual|llm]                    pisteytä aiempi ajo`);
   process.exit(command ? 1 : 0);
 }

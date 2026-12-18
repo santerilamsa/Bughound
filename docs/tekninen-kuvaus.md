@@ -95,7 +95,17 @@ pnpm eval run --budget 0.50   # rakentaa kaupan bugit päällä, ajaa agentit ja
 pnpm eval score               # pisteyttää viimeisimmän tallennetun ajon ilman API-kutsuja
 ```
 
-`--bugs all|none|BUG_A,BUG_B` valitsee päällä olevat bugit. Ajo, jossa bugeja ei ole (`none`), mittaa väärät hälytykset. `--descriptions v1|v2` valitsee, minkä version findings-työkalujen kuvauksista agentit näkevät (oletus uusin); versio tallentuu ajon jälkeen, `run.json`- ja `score.json`-asetuksiin sekä jokaiseen löydökseen. Sama valinta on myös komennolla `pnpm agents`. Eval-kauppa käynnistyy omaan porttiinsa (4200), ja jokainen lippu asetetaan erikseen, joten `.env.local` ei voi muuttaa tulosta.
+`--bugs all|none|BUG_A,BUG_B` valitsee päällä olevat bugit. Ajo, jossa bugeja ei ole (`none`), mittaa väärät hälytykset. `--descriptions v1|v2|v3` valitsee työkalukuvausten version (katso alla). Eval-kauppa käynnistyy omaan porttiinsa (4200), ja jokainen lippu asetetaan erikseen, joten `.env.local` ei voi muuttaa tulosta.
+
+**Työkalukuvausten versiot.** `--descriptions` valitsee, minkä version findings-työkalujen kuvauksista agentit näkevät; sama valinta on myös komennolla `pnpm agents`. Versio tallentuu ajon jälkeen, `run.json`- ja `score.json`-asetuksiin sekä jokaiseen löydökseen ja raporttiin.
+
+| Versio | Mitä agentit näkevät |
+| --- | --- |
+| v1 | ensimmäiset kuvaukset |
+| v2 (oletus) | v1 + raportoijan `save_report`; testaajille sanasta sanaan sama kuin v1 |
+| v3 | löydös vaatii näyttöä: bugi toistettu kahdesti, odotus perustuu siihen, mitä sovellus näyttää tai mihin tavallinen käyttäjä luottaa, ja päällekkäisyys arvioidaan syyn eikä sanamuodon mukaan |
+
+Oletus pysyy v2:na, kunnes v3 on mitattu sitä vastaan.
 
 | Mittari | Mitä tarkoittaa |
 | --- | --- |
