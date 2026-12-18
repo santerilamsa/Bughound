@@ -12,6 +12,11 @@ export function formatCost(usd: number, digits = 3) {
   return `${usd.toLocaleString("fi-FI", { minimumFractionDigits: digits, maximumFractionDigits: digits })} $`;
 }
 
+/** Recall and precision: "88 %", or "–" when the eval has none. */
+export function formatPercent(n: number | null | undefined) {
+  return n === null || n === undefined ? "–" : `${Math.round(n * 100)} %`;
+}
+
 export function agentName(id: string) {
   if (id === "planner") return "Suunnittelija";
   if (id === "reporter") return "Raportoija";

@@ -43,7 +43,7 @@ flowchart LR
 
 Evalin luvut kertovat, **kuinka monta** bugia löytyi. Ajon jälki kertoo, **miksi**. Jokainen agentin askel tallentuu: mitä agentti teki, mitä sivu vastasi, kauanko askel kesti ja mitä se maksoi.
 
-Jälkeä luetaan hallintapaneelin sivulla **Ajot** (`pnpm dev` → http://localhost:3001/ajot). Siellä agentit näkyvät aikajanalla, ja jokaisesta löydöksestä pääsee askeleeseen, jossa agentti tallensi sen.
+Jälkeä luetaan hallintapaneelin sivulla **Ajot** (`pnpm dev` → http://localhost:3001/ajot). Siellä agentit näkyvät aikajanalla, ja jokaisesta löydöksestä pääsee askeleeseen, jossa agentti tallensi sen. Kaksi ajoa voi myös **verrata** rinnakkain, esimerkiksi työkalukuvaukset v1 ja v2.
 
 **Esimerkki:** ajossa [`eval-2026-12-18T06-28-14-201Z`](evals/results/eval-2026-12-18T06-28-14-201Z/) bugi *ilmainen toimitus lasketaan ennen alennusta* jäi löytymättä. Jäljestä näkee syyn: agentti tutki oikeaa kohtaa, mutta raportoi vihjetekstin eikä itse toimitusmaksua.
 

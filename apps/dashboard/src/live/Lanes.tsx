@@ -10,21 +10,23 @@ const columns = "md:grid-cols-[18rem_1fr_4.5rem]";
 /**
  * One row per agent on a shared time axis: who did what, and when, at a glance.
  * With `step`, the marks are clickable (a mouse shortcut; the event log is the
- * keyboard way to the same steps).
+ * keyboard way to the same steps). `spanMs` sets the axis, so two runs can share one.
  */
 export function Lanes({
   view,
   selected,
   onSelect,
   step,
+  spanMs,
 }: {
   view: RunView;
   selected: string | null;
   onSelect: (agent: string | null) => void;
   step?: StepSelection;
+  spanMs?: number;
 }) {
   // Never shorter than half a minute, so the first marks do not fill the row.
-  const span = Math.max(view.elapsedMs, 30_000);
+  const span = Math.max(spanMs ?? view.elapsedMs, 30_000);
   const left = (ms: number) => `${(ms / span) * 100}%`;
   const ticks = timeTicks(span);
 

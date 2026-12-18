@@ -1,0 +1,65 @@
+{
+  "runId": "esimerkkiajo-v2",
+  "bugs": [
+    "BUG_DISCOUNT_STACKS",
+    "BUG_POSTAL_CODE_4_DIGITS",
+    "BUG_ORDER_LOSES_DISCOUNT"
+  ],
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 3,
+    "maxTurns": 10,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "costUsd": 0.127,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 65
+  },
+  "findings": [
+    {
+      "id": 1,
+      "runId": "esimerkkiajo-v2",
+      "agentId": "tester-cart",
+      "title": "Discount code stacks when applied repeatedly",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Add Kahvimuki to the cart.",
+        "Apply ALE20 twice."
+      ],
+      "expected": "20 % off once.",
+      "actual": "40 % off."
+    },
+    {
+      "id": 2,
+      "runId": "esimerkkiajo-v2",
+      "agentId": "tester-checkout",
+      "title": "Order confirmation drops the discount",
+      "severity": "high",
+      "url": "http://localhost:4200/tilaus/1001",
+      "steps": [
+        "Apply ALE20 in the cart.",
+        "Place the order."
+      ],
+      "expected": "The confirmation total matches the checkout total.",
+      "actual": "The confirmation total is 20 % higher."
+    },
+    {
+      "id": 3,
+      "runId": "esimerkkiajo-v2",
+      "agentId": "tester-search",
+      "title": "Empty search lists every product",
+      "severity": "low",
+      "url": "http://localhost:4200/haku?q=",
+      "steps": [
+        "Search with an empty query."
+      ],
+      "expected": "A prompt to type a search word.",
+      "actual": "All products are listed."
+    }
+  ]
+}
