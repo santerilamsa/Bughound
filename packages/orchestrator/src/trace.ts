@@ -18,7 +18,10 @@ import { MAX_TOOL_TEXT, SCREENSHOT_DIR, TRACE_FILE, TRACE_VERSION, type TraceHea
 
 export * from "./trace-file.ts";
 
-export type TraceHeaderInput = Omit<TraceHeader, "traceVersion" | "startedAt" | "promptsVersion" | "descriptionsVersion">;
+export type TraceHeaderInput = Omit<TraceHeader, "traceVersion" | "startedAt" | "promptsVersion" | "descriptionsVersion"> & {
+  /** The tool descriptions the run's agents saw; the findings server's default when absent. */
+  descriptionsVersion?: string;
+};
 
 export interface TraceRecorder {
   /** The trace file. */
@@ -39,8 +42,8 @@ export function createTraceRecorder(dir: string, header: TraceHeaderInput, opts:
     traceVersion: TRACE_VERSION,
     startedAt: new Date(start).toISOString(),
     promptsVersion: PROMPTS_VERSION,
-    descriptionsVersion: DESCRIPTIONS_VERSION,
     ...header,
+    descriptionsVersion: header.descriptionsVersion ?? DESCRIPTIONS_VERSION,
   };
   writeFileSync(path, `${JSON.stringify(full)}\n`);
 

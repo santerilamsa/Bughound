@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { claudeCodeCreateMessage, claudeEnv, runClaudeAgent, type ClaudeCommand } from "./claude-code.ts";
+import { claudeCodeAgents, claudeCodeCreateMessage, claudeEnv, runClaudeAgent, type ClaudeCommand } from "./claude-code.ts";
 import { createBudget } from "./cost.ts";
 import { AgentFailedError, type AgentEvent } from "./loop.ts";
 import type { RunConfig } from "./roles.ts";
@@ -133,4 +133,16 @@ test("a structured answer comes back like an API response", async () => {
 test("API credentials never reach Claude Code, the subscription token does", () => {
   const env = claudeEnv({ ANTHROPIC_API_KEY: "a", CLAUDECODE: "1", CLAUDE_CODE_ENTRYPOINT: "x", CLAUDE_CODE_OAUTH_TOKEN: "t", PATH: "p" });
   expect(env).toEqual({ CLAUDE_CODE_OAUTH_TOKEN: "t", PATH: "p", ENABLE_TOOL_SEARCH: "false" });
+});
+
+test("the chosen tool descriptions version reaches every agent's findings server", async () => {
+  const command = fakeClaude([{ type: "result", subtype: "success", total_cost_usd: 0, usage }]);
+  const agents = claudeCodeAgents(command);
+  const cfg = config({ descriptionsVersion: "v1" });
+  await agents.runTester(cfg, "tester-1", "cart");
+  await agents.runReporter(cfg);
+  for (const name of ["tester-1", "reporter"]) {
+    const { mcpServers } = JSON.parse(readFileSync(join(dir, name, "mcp.json"), "utf8"));
+    expect(mcpServers.findings.env).toMatchObject({ BUGHOUND_DESCRIPTIONS: "v1", BUGHOUND_AGENT_ID: name });
+  }
 });

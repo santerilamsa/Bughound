@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { DescriptionsVersion } from "@bughound/findings-mcp";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +25,8 @@ export interface RunConfig {
   headless: boolean;
   /** Spending cap for the whole run, shared by all its agents. */
   budget?: Budget;
+  /** Version of the findings tool descriptions the agents see; the server's default when absent. */
+  descriptionsVersion?: DescriptionsVersion;
   /** API runner only: "summarized" returns readable thinking for the trace (see AgentOptions). */
   thinkingDisplay?: "summarized";
   onEvent?: (event: AgentEvent) => void;
@@ -42,7 +45,7 @@ export interface ServerCommand {
 
 /** The findings server for one agent; run and agent ids are fixed here, not by the agent. */
 export function findingsServer(
-  cfg: Pick<RunConfig, "runId" | "db">,
+  cfg: Pick<RunConfig, "runId" | "db" | "descriptionsVersion">,
   agentId: string,
   role: "tester" | "reporter" = "tester",
 ): ServerCommand {
@@ -50,7 +53,13 @@ export function findingsServer(
   return {
     command: process.execPath,
     args: [main],
-    env: { BUGHOUND_DB: cfg.db, BUGHOUND_RUN_ID: cfg.runId, BUGHOUND_AGENT_ID: agentId, ...(role === "reporter" ? { BUGHOUND_ROLE: role } : {}) },
+    env: {
+      BUGHOUND_DB: cfg.db,
+      BUGHOUND_RUN_ID: cfg.runId,
+      BUGHOUND_AGENT_ID: agentId,
+      ...(role === "reporter" ? { BUGHOUND_ROLE: role } : {}),
+      ...(cfg.descriptionsVersion ? { BUGHOUND_DESCRIPTIONS: cfg.descriptionsVersion } : {}),
+    },
   };
 }
 
@@ -70,7 +79,7 @@ export function browserServer(cfg: Pick<RunConfig, "outputDir" | "headless">, ag
   };
 }
 
-export function findingsToolset(cfg: Pick<RunConfig, "runId" | "db">, agentId: string, role?: "tester" | "reporter") {
+export function findingsToolset(cfg: Pick<RunConfig, "runId" | "db" | "descriptionsVersion">, agentId: string, role?: "tester" | "reporter") {
   return spawnToolset("findings", findingsServer(cfg, agentId, role));
 }
 

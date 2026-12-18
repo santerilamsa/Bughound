@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { DESCRIPTIONS_VERSION, tools } from "./descriptions.ts";
+import { DESCRIPTIONS_VERSION, descriptions, type DescriptionsVersion } from "./descriptions.ts";
 import { createFindingsServer } from "./server.ts";
 import { openStore, type Store } from "./store.ts";
 
@@ -32,8 +32,8 @@ afterEach(async () => {
 });
 
 /** An MCP client connected in memory to a server for one agent. */
-async function connect(store: Store, runId = "run-1", agentId = "tester-1", role?: "reporter") {
-  const server = createFindingsServer({ store, runId, agentId, ...(role ? { role } : {}) });
+async function connect(store: Store, runId = "run-1", agentId = "tester-1", role?: "reporter", descriptionsVersion?: DescriptionsVersion) {
+  const server = createFindingsServer({ store, runId, agentId, ...(role ? { role } : {}), ...(descriptionsVersion ? { descriptionsVersion } : {}) });
   const client = new Client({ name: "test", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -61,8 +61,24 @@ describe("tool list", () => {
     const client = await connect(memoryStore());
     const { tools: listed } = await client.listTools();
     expect(listed.map((t) => t.name).sort()).toEqual(["create_finding", "get_test_plan", "list_findings", "save_test_plan"]);
+    const { tools } = descriptions[DESCRIPTIONS_VERSION];
     for (const t of listed) {
       expect(t.description).toBe(tools[t.name as keyof typeof tools].description);
+    }
+  });
+
+  test("serves the descriptions of the version it was started with", async () => {
+    // Each version's texts reach the agent, so a changed wording in a new version shows up here.
+    for (const version of ["v1", "v2"] as const) {
+      const { tools, serverInstructions } = descriptions[version];
+      const client = await connect(memoryStore(), "run-1", "tester-1", undefined, version);
+      expect(client.getServerVersion()?.version).toBe(version);
+      expect(client.getInstructions()).toBe(serverInstructions);
+      const { tools: listed } = await client.listTools();
+      for (const t of listed) expect(t.description).toBe(tools[t.name as keyof typeof tools].description);
+      const reporter = await connect(memoryStore(), "run-1", "reporter", "reporter", version);
+      const { tools: reporterTools } = await reporter.listTools();
+      expect(reporterTools.find((t) => t.name === "save_report")?.description).toBe(tools.save_report.description);
     }
   });
 
@@ -129,6 +145,18 @@ describe("findings", () => {
 
     const [row] = store.listFindings("run-1");
     expect(row).toMatchObject({ runId: "run-1", agentId: "tester-1", descriptionsVersion: DESCRIPTIONS_VERSION });
+  });
+
+  test("findings and the report store the version the server was started with", async () => {
+    const store = memoryStore();
+    const tester = await connect(store, "run-1", "tester-1", undefined, "v1");
+    await call(tester, "create_finding", bug);
+    const reporter = await connect(store, "run-1", "reporter", "reporter", "v1");
+    const saved = await call(reporter, "save_report", { summary: "One bug.", bugs: [{ title: bug.title, severity: "high", findingIds: [1] }] });
+    expect(saved.isError).toBe(false);
+
+    expect(store.listFindings("run-1")[0]?.descriptionsVersion).toBe("v1");
+    expect(store.getReport("run-1")?.descriptionsVersion).toBe("v1");
   });
 
   test("invalid input is rejected and nothing is saved", async () => {
@@ -252,3 +280,41 @@ test("stdio: two server processes share one database file", async () => {
   const listed = await call(b, "list_findings");
   expect(listed.data.findings[0]).toMatchObject({ title: bug.title, reportedBy: "tester-1" });
 }, 20_000);
+
+describe("stdio: BUGHOUND_DESCRIPTIONS", () => {
+  function spawnServer(db: string, env: Record<string, string> = {}) {
+    return new StdioClientTransport({
+      command: process.execPath,
+      args: [join(import.meta.dirname, "main.ts")],
+      env: { BUGHOUND_DB: db, BUGHOUND_RUN_ID: "run-1", BUGHOUND_AGENT_ID: "tester-1", ...env },
+      stderr: "pipe",
+    });
+  }
+  function tempDb() {
+    const dir = mkdtempSync(join(tmpdir(), "findings-mcp-"));
+    cleanups.push(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
+    return join(dir, "test.db");
+  }
+
+  test("picks the version for the whole process; the default when unset", async () => {
+    const db = tempDb();
+    for (const env of [{ BUGHOUND_DESCRIPTIONS: "v1" }, {}] as Record<string, string>[]) {
+      const client = new Client({ name: "test", version: "0" });
+      await client.connect(spawnServer(db, env));
+      await call(client, "create_finding", bug);
+      await client.close();
+    }
+    const store = openStore(db);
+    cleanups.push(() => store.close());
+    expect(store.listFindings("run-1").map((f) => f.descriptionsVersion)).toEqual(["v1", DESCRIPTIONS_VERSION]);
+  }, 20_000);
+
+  test("refuses an unknown version instead of falling back", async () => {
+    const transport = spawnServer(tempDb(), { BUGHOUND_DESCRIPTIONS: "v99" });
+    let stderr = "";
+    transport.stderr?.on("data", (d) => (stderr += d));
+    const client = new Client({ name: "test", version: "0" });
+    await expect(client.connect(transport)).rejects.toThrow();
+    expect(stderr).toMatch(/Unknown tool descriptions version 'v99'/);
+  }, 20_000);
+});

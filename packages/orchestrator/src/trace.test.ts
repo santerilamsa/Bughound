@@ -32,6 +32,13 @@ const result = (id: string, extra: Partial<Extract<AgentEvent, { type: "tool_res
   ...extra,
 });
 
+test("the header names the tool descriptions version the run asked for", () => {
+  const trace = createTraceRecorder(dir, { ...header, descriptionsVersion: "v1" });
+  expect(readTrace(trace.path).header.descriptionsVersion).toBe("v1");
+  const unset = createTraceRecorder(dir, { ...header, descriptionsVersion: undefined });
+  expect(readTrace(unset.path).header.descriptionsVersion).toBe(DESCRIPTIONS_VERSION);
+});
+
 test("the first line is a versioned header; every event after it gets seq and time since the start", () => {
   const time = clock(Date.UTC(2026, 11, 18, 8, 0, 0));
   const trace = createTraceRecorder(dir, { ...header, bugs: ["BUG_A"] }, { now: time.now });

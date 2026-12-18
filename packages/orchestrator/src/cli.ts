@@ -9,9 +9,10 @@
  * API call, so --budget caps what one run may spend (default $0.50).
  * Every step is saved to data/<run>/trace.jsonl; --thinking-summaries asks the
  * API for readable thinking in it (visibility only, the model thinks the same).
+ * --descriptions v1|v2 picks the findings tool descriptions (default: current).
  */
 import { createBudget, DEFAULT_MAX_TURNS, hasPrice, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
-import { openStore } from "@bughound/findings-mcp";
+import { openStore, parseDescriptionsVersion } from "@bughound/findings-mcp";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -31,6 +32,7 @@ const { values } = parseArgs({
     budget: { type: "string", default: process.env.BUGHOUND_BUDGET ?? "0.50" },
     headed: { type: "boolean", default: false },
     "thinking-summaries": { type: "boolean", default: false },
+    descriptions: { type: "string" },
   },
 });
 
@@ -40,6 +42,7 @@ if (!effort) throw new Error(`--effort must be one of ${efforts.join(", ")}`);
 if (!hasPrice(values.model)) throw new Error(`Unknown model ${values.model}: add its price to packages/agents/src/cost.ts.`);
 
 const budget = createBudget(Number(values.budget));
+const descriptionsVersion = parseDescriptionsVersion(values.descriptions);
 
 const runId = `run-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 const dataDir = resolve(import.meta.dirname, "..", "..", "..", "data");
@@ -53,6 +56,7 @@ const trace = createTraceRecorder(outputDir, {
   model: values.model,
   effort,
   url: values.url,
+  descriptionsVersion,
   ...(thinkingDisplay ? { thinkingDisplay } : {}),
 });
 
@@ -66,6 +70,7 @@ const cfg: RunConfig = {
   outputDir,
   headless: !values.headed,
   budget,
+  descriptionsVersion,
   ...(thinkingDisplay ? { thinkingDisplay } : {}),
   onEvent: (e) => {
     trace.agent(e);
@@ -73,7 +78,7 @@ const cfg: RunConfig = {
   },
 };
 
-console.log(`Ajo ${runId} · ${cfg.model} (${effort}) · ${cfg.url} · budjetti ${usd(budget.limitUsd)}`);
+console.log(`Ajo ${runId} · ${cfg.model} (${effort}) · ${cfg.url} · kuvaukset ${descriptionsVersion} · budjetti ${usd(budget.limitUsd)}`);
 
 const run = await runBugHound(cfg, {
   testers: Number(values.testers),
