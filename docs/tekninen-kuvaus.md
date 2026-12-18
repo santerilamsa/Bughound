@@ -14,7 +14,9 @@ pnpm dev:bugit    # kauppa kaikki bugit päällä: http://localhost:3000
 
 Yksittäisen bugin saa päälle tiedostolla `apps/bugikauppa/.env.local` (esim. `NEXT_PUBLIC_BUG_DISCOUNT_STACKS=1`) ja käynnistämällä `pnpm dev` uudelleen.
 
-E2E-testit ajetaan kahta buildia vastaan: puhdas kauppa (kaikki testit menevät läpi) ja kauppa, jossa kaikki bugit ovat päällä (jokainen bugi todistetusti näkyy selaimessa). Liput korvautuvat buildissa vakioilla, joten lippujen nimet eivät päädy selaimelle eikä agentti voi lukea niitä sivun koodista. Evalien vastausavain on tiedostossa `evals/src/bugs.ts`, eikä sitä koskaan anneta agenteille.
+E2E-testit ajetaan kahta buildia vastaan: puhdas kauppa (kaikki testit menevät läpi) ja kauppa, jossa kaikki bugit ovat päällä (jokainen bugi todistetusti näkyy selaimessa). Evalien vastausavain on tiedostossa `evals/src/bugs.ts`, eikä sitä koskaan anneta agenteille.
+
+**Bugit eivät näy selaimen koodissa.** Agentti ei saa löytää bugia lukemalla sivun JavaScriptiä, koska silloin evalit mittaisivat koodin lukemista eikä testaamista. Next korvaa lippujen arvot buildissa vakioilla, mutta ei poista käyttämätöntä haaraa moduulien välillä: kun asiakaskomponentti luki lipun, selaimelle meni sekä oikea että buginen logiikka (esim. `lippu ? /^\d{4,5}$/ : /^\d{5}$/`) ja lippumoduuli, jonka arvoista näki, mitkä bugit ovat päällä. Siksi lippuja lukee vain palvelinkoodi (`src/lib`: kori, hinnoittelu, kassa, tilaus, haku). Ostoskori on yhä selaimen localStoragessa, mutta jokainen muutos (lisäys, määrän muutos, poisto) tehdään server actionilla, joka palauttaa uuden korin, yläpalkin lukumäärän ja täynnä olevat tuotteet; kassalomakkeen tarkistaa vain palvelin. Kaksi testiä vartioi tätä: `src/client-code.test.ts` (Vitest) seuraa jokaisen `"use client"`-tiedoston importit ja kaatuu, jos `bugs.config.ts` tai lipun nimi on saavutettavissa, ja `e2e/bugit/bundle.spec.ts` lataa kummankin buildin selaimen skriptit ja vaatii ne samoiksi (server actionien build-kohtaiset tunnisteet pois lukien).
 
 ## Löydösten MCP-palvelin
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { BUG_NEGATIVE_QUANTITY } from "@/bugs.config.ts";
 
 type Props = {
   label: string;
@@ -11,9 +10,9 @@ type Props = {
 };
 
 /**
- * Number field that lets the user clear it while typing: the cart only
- * changes when the field holds a whole number of at least 1. On blur an
- * invalid draft goes back to the current quantity.
+ * Number field that lets the user clear it while typing: every whole number
+ * typed goes to the cart, whose rules (on the server) decide what is allowed.
+ * On blur the field shows the cart's quantity again.
  */
 export function QuantityInput({ label, value, max, onChange }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -28,7 +27,7 @@ export function QuantityInput({ label, value, max, onChange }: Props) {
       onChange={(e) => {
         setDraft(e.target.value);
         const n = Number(e.target.value);
-        if (e.target.value !== "" && Number.isInteger(n) && (BUG_NEGATIVE_QUANTITY || n >= 1)) onChange(n);
+        if (e.target.value !== "" && Number.isInteger(n)) onChange(n);
       }}
       onBlur={() => setDraft(null)}
     />

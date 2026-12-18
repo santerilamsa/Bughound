@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ProductGrid } from "@/components/ProductCard.tsx";
-import { categories, categoryLabels, findProducts } from "@/lib/products.ts";
+import { categories, categoryLabels } from "@/lib/products.ts";
+import { findProducts } from "@/lib/search.ts";
 
 export const metadata: Metadata = { title: "Tuotteet" };
 

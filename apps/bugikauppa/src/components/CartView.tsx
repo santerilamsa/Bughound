@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { applyDiscountCode } from "@/app/ostoskori/actions.ts";
-import { BUG_DISCOUNT_STACKS } from "@/bugs.config.ts";
-import { pricedLines } from "@/lib/cart.ts";
+import { pricedLines } from "@/lib/cart-lines.ts";
 import { useCart, useDiscountCode, useHydrated, usePricedCart, type PricedCartState } from "@/lib/cart-store.ts";
 import { formatPrice } from "@/lib/products.ts";
 import { OrderSummary, PricingStatus } from "./OrderSummary.tsx";
@@ -136,8 +135,7 @@ function DiscountForm({ pricing }: { pricing: PricedCartState }) {
       </button>
     </p>
   );
-  if (applied && !BUG_DISCOUNT_STACKS) return applied;
-
+  // The form stays, so the customer can also enter another code.
   return (
     <>
       {applied}
