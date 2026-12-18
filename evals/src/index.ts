@@ -11,11 +11,12 @@
  *          --judge-model <id>             default claude-haiku-5-5
  *          --rejudge                      throw away saved verdicts
  *          --thinking-summaries           API runner: readable thinking in the trace
+ *          --descriptions v1|v2           findings tool descriptions the agents see (default: current)
  *
  * Every run also saves each agent step to evals/results/<run>/trace.jsonl.
  */
 import { claudeCodeAgents, claudeCodeCreateMessage, claudeCreateMessage, claudeVersion, createBudget, DEFAULT_MAX_TURNS, hasPrice, PROMPTS_VERSION, type RunConfig } from "@bughound/agents";
-import { openStore } from "@bughound/findings-mcp";
+import { openStore, parseDescriptionsVersion } from "@bughound/findings-mcp";
 import { createTraceRecorder, runBugHound } from "@bughound/orchestrator";
 import { mkdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -39,6 +40,7 @@ const { values, positionals } = parseArgs({
     "judge-model": { type: "string", default: "claude-haiku-5-5" },
     rejudge: { type: "boolean", default: false },
     "thinking-summaries": { type: "boolean", default: false },
+    descriptions: { type: "string" },
     port: { type: "string", default: "4200" },
     testers: { type: "string", default: "2" },
     attempts: { type: "string", default: "2" },
@@ -54,6 +56,7 @@ if (command !== "run" && command !== "score") {
   console.log(`Käyttö:
   pnpm eval run   [--bugs all|none|BUG_A,BUG_B] [--model id] [--budget 0.50]   koko eval-ajo (maksaa API-kutsuja)
                   [--runner claude-code]                                       ... Claude-tilauksella, ei API-laskua
+                  [--descriptions v1|v2]                                       työkalukuvausten versio (oletus: uusin)
   pnpm eval score [--run latest|<ajo>] [--judge manual|llm]                    pisteytä aiempi ajo`);
   process.exit(command ? 1 : 0);
 }
@@ -137,6 +140,7 @@ async function runAgents(): Promise<RunRecord> {
   const budget = createBudget(Number(values.budget));
   const testers = Number(values.testers);
   const maxTurns = Number(values["max-turns"]);
+  const descriptionsVersion = parseDescriptionsVersion(values.descriptions);
 
   // Checked before the slow build.
   const version = runner === "claude-code" ? await claudeVersion() : undefined;
@@ -145,7 +149,7 @@ async function runAgents(): Promise<RunRecord> {
   const outputDir = join(dataDir, runId);
   mkdirSync(outputDir, { recursive: true });
 
-  console.log(`Eval ${runId} · ${values.model} (${effort}) · ${bugs.length} bugia päällä · budjetti $${budget.limitUsd.toFixed(2)}`);
+  console.log(`Eval ${runId} · ${values.model} (${effort}) · kuvaukset ${descriptionsVersion} · ${bugs.length} bugia päällä · budjetti $${budget.limitUsd.toFixed(2)}`);
   console.log("Rakennetaan Bugikauppa…");
   const shop = await startShop(bugs, Number(values.port));
   const started = Date.now();
@@ -158,6 +162,7 @@ async function runAgents(): Promise<RunRecord> {
     model: values.model,
     effort,
     url: shop.url,
+    descriptionsVersion,
     ...(thinkingDisplay ? { thinkingDisplay } : {}),
     bugs,
   });
@@ -171,6 +176,7 @@ async function runAgents(): Promise<RunRecord> {
     outputDir,
     headless: true,
     budget,
+    descriptionsVersion,
     ...(thinkingDisplay ? { thinkingDisplay } : {}),
     onEvent: (e) => {
       trace.agent(e);
@@ -201,6 +207,7 @@ async function runAgents(): Promise<RunRecord> {
       maxTurns,
       budgetUsd: budget.limitUsd,
       promptsVersion: PROMPTS_VERSION,
+      descriptionsVersion,
       ...(thinkingDisplay ? { thinkingDisplay } : {}),
       costUsd: run.costUsd,
       budgetExceeded: budget.exceeded(),

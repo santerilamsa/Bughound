@@ -24,3 +24,14 @@ test("the instructions name the address but never the planted bugs", () => {
   expect(md).not.toMatch(/BUG_/);
   for (const bug of plantedBugs) expect(md).not.toContain(bug.id);
 });
+
+test("the findings server gets the chosen descriptions version only when one is chosen", async () => {
+  const { findingsServer } = await import("./roles.ts");
+  const cfg = { runId: "run-1", db: "x.db" };
+  expect(findingsServer(cfg, "tester-1").env).not.toHaveProperty("BUGHOUND_DESCRIPTIONS");
+  expect(findingsServer({ ...cfg, descriptionsVersion: "v1" }, "tester-1").env).toMatchObject({ BUGHOUND_DESCRIPTIONS: "v1" });
+  expect(findingsServer({ ...cfg, descriptionsVersion: "v1" }, "reporter", "reporter").env).toMatchObject({
+    BUGHOUND_DESCRIPTIONS: "v1",
+    BUGHOUND_ROLE: "reporter",
+  });
+});

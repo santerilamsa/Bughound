@@ -95,7 +95,7 @@ pnpm eval run --budget 0.50   # rakentaa kaupan bugit päällä, ajaa agentit ja
 pnpm eval score               # pisteyttää viimeisimmän tallennetun ajon ilman API-kutsuja
 ```
 
-`--bugs all|none|BUG_A,BUG_B` valitsee päällä olevat bugit. Ajo, jossa bugeja ei ole (`none`), mittaa väärät hälytykset. Eval-kauppa käynnistyy omaan porttiinsa (4200), ja jokainen lippu asetetaan erikseen, joten `.env.local` ei voi muuttaa tulosta.
+`--bugs all|none|BUG_A,BUG_B` valitsee päällä olevat bugit. Ajo, jossa bugeja ei ole (`none`), mittaa väärät hälytykset. `--descriptions v1|v2` valitsee, minkä version findings-työkalujen kuvauksista agentit näkevät (oletus uusin); versio tallentuu ajon jälkeen, `run.json`- ja `score.json`-asetuksiin sekä jokaiseen löydökseen. Sama valinta on myös komennolla `pnpm agents`. Eval-kauppa käynnistyy omaan porttiinsa (4200), ja jokainen lippu asetetaan erikseen, joten `.env.local` ei voi muuttaa tulosta.
 
 | Mittari | Mitä tarkoittaa |
 | --- | --- |

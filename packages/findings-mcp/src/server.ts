@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { DESCRIPTIONS_VERSION, serverInstructions, tools } from "./descriptions.ts";
+import { DESCRIPTIONS_VERSION, descriptions, type DescriptionsVersion } from "./descriptions.ts";
 import { severities, type Finding, type TestPlan } from "./schema.ts";
 import type { Store } from "./store.ts";
 
@@ -11,16 +11,19 @@ export interface ServerOptions {
   agentId: string;
   /** The reporter reads findings and writes the report; everyone else tests. */
   role?: "tester" | "reporter";
+  /** Which tool descriptions the agent sees; stored with everything it saves. */
+  descriptionsVersion?: DescriptionsVersion;
 }
 
 /**
  * The findings MCP server for one agent in one run. The run and agent come from
  * the orchestrator at start-up, so the agent never passes (or fakes) them.
  */
-export function createFindingsServer({ store, runId, agentId, role = "tester" }: ServerOptions) {
-  const ctx = { runId, agentId, descriptionsVersion: DESCRIPTIONS_VERSION };
+export function createFindingsServer({ store, runId, agentId, role = "tester", descriptionsVersion = DESCRIPTIONS_VERSION }: ServerOptions) {
+  const { serverInstructions, tools } = descriptions[descriptionsVersion];
+  const ctx = { runId, agentId, descriptionsVersion };
   const server = new McpServer(
-    { name: "bughound-findings", version: DESCRIPTIONS_VERSION },
+    { name: "bughound-findings", version: descriptionsVersion },
     { instructions: serverInstructions },
   );
 

@@ -28,6 +28,8 @@ export interface RunRecord {
     maxTurns: number;
     budgetUsd: number;
     promptsVersion: string;
+    /** Findings tool descriptions the agents saw; absent in runs made before it could be chosen (all v2). */
+    descriptionsVersion?: string;
     /** "summarized" when thinking summaries were asked for (API runner). */
     thinkingDisplay?: string;
     costUsd: number;
