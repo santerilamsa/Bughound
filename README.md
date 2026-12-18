@@ -41,27 +41,13 @@ flowchart LR
 
 ## Ajon jälki
 
-Evalin luvut kertovat, **kuinka monta** bugia agentit löysivät. Ajon jälki kertoo, **miksi**. Se toimii kuin lentokoneen musta laatikko: jokainen agentin askel tallentuu, ja koko ajon voi jälkikäteen kelata läpi askel kerrallaan.
+Evalin luvut kertovat, **kuinka monta** bugia löytyi. Ajon jälki kertoo, **miksi**. Jokainen agentin askel tallentuu: mitä agentti teki, mitä sivu vastasi, kauanko askel kesti ja mitä se maksoi.
 
-Esimerkki ajosta [`eval-2026-12-18T06-28-14-201Z`](evals/results/eval-2026-12-18T06-28-14-201Z/):
-- Bugi *ilmainen toimitus lasketaan ennen alennusta* jäi löytymättä.
-- Pelkistä luvuista ei selviä, miksi. Jäljestä näkee, että agentti tutki juuri oikeaa kohtaa, mutta ilmoitti ilmaisen toimituksen vihjetekstistä eikä itse toimitusmaksusta.
-- Tuomari hylkäsi löydöksen vääränä hälytyksenä.
+Jälkeä luetaan hallintapaneelin sivulla **Ajot** (`pnpm dev` → http://localhost:3001/ajot). Siellä agentit näkyvät aikajanalla, ja jokaisesta löydöksestä pääsee askeleeseen, jossa agentti tallensi sen.
 
-Tällainen havainto kertoo, mitä promptissa tai työkalukuvauksessa kannattaa parantaa.
+**Esimerkki:** ajossa [`eval-2026-12-18T06-28-14-201Z`](evals/results/eval-2026-12-18T06-28-14-201Z/) bugi *ilmainen toimitus lasketaan ennen alennusta* jäi löytymättä. Jäljestä näkee syyn: agentti tutki oikeaa kohtaa, mutta raportoi vihjetekstin eikä itse toimitusmaksua.
 
-**Mitä tallentuu.** Agentin jokainen työkalukutsu tallentuu tiedostoon `trace.jsonl`:
-- mitä agentti kirjoitti ennen kutsua
-- mitä se teki (esim. klikkasi nappia tai täytti kentän) ja millä parametreilla
-- mitä sivu vastasi
-- kauanko askel kesti ja paljonko se maksoi
-
-Jos agentti ottaa kuvakaappauksia, ne tallentuvat ajon kansioon `screenshots/`. Ensimmäinen rivi kertoo, millä mallilla ja millä promptien ja työkalukuvausten versioilla ajo tehtiin, joten eri ajoja voi verrata keskenään. Tarkemmin: [tekninen kuvaus](docs/tekninen-kuvaus.md#ajon-jälki).
-
-**Miten sitä luetaan.** Tiedostoa ei tarvitse lukea käsin. Hallintapaneelin sivu **Ajot** (`pnpm dev` → http://localhost:3001/ajot) näyttää sen:
-- Agentit näkyvät aikajanalla rinnakkain, ja askelta klikkaamalla näkee sen tiedot.
-- Löydökset on merkitty oikeiksi, duplikaateiksi ja vääriksi hälytyksiksi. Jokaisesta pääsee suoraan askeleeseen, jossa agentti tallensi sen.
-- Yhteenveto näyttää, mikä agentti maksoi eniten ja mitkä askeleet olivat hitaimpia.
+Tarkemmin: [tekninen kuvaus](docs/tekninen-kuvaus.md#ajon-jälki).
 
 ## Suunnittelupäätökset
 
