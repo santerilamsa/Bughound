@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { DESCRIPTIONS_VERSION, descriptions, type DescriptionsVersion } from "./descriptions.ts";
+import { DESCRIPTIONS_VERSION, DESCRIPTIONS_VERSIONS, descriptions, type DescriptionsVersion } from "./descriptions.ts";
 import { createFindingsServer } from "./server.ts";
 import { openStore, type Store } from "./store.ts";
 
@@ -69,7 +69,7 @@ describe("tool list", () => {
 
   test("serves the descriptions of the version it was started with", async () => {
     // Each version's texts reach the agent, so a changed wording in a new version shows up here.
-    for (const version of ["v1", "v2"] as const) {
+    for (const version of DESCRIPTIONS_VERSIONS) {
       const { tools, serverInstructions } = descriptions[version];
       const client = await connect(memoryStore(), "run-1", "tester-1", undefined, version);
       expect(client.getServerVersion()?.version).toBe(version);

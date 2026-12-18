@@ -16,7 +16,8 @@ describe("choosing a version", () => {
   });
 
   test("an unknown name is an error that lists the known ones", () => {
-    expect(() => parseDescriptionsVersion("v3")).toThrow("Known: v1, v2.");
+    expect(parseDescriptionsVersion("v3")).toBe("v3");
+    expect(() => parseDescriptionsVersion("v4")).toThrow("Known: v1, v2, v3.");
     expect(() => parseDescriptionsVersion("V1")).toThrow();
   });
 });
@@ -33,6 +34,21 @@ describe("texts", () => {
       "Stores the test plan and the bugs found during one test run. " +
         "Use list_findings before create_finding so the same bug is not reported twice.",
     );
+  });
+
+  test("v3 changes only the create_finding and list_findings texts it names", () => {
+    const flat = (v: "v2" | "v3") => {
+      const out: Record<string, string> = {};
+      const walk = (o: object, path: string) => {
+        for (const [k, val] of Object.entries(o)) typeof val === "string" ? (out[path + k] = val) : walk(val, `${path}${k}.`);
+      };
+      walk(descriptions[v], "");
+      return out;
+    };
+    const [v2, v3] = [flat("v2"), flat("v3")];
+    expect(Object.keys(v3)).toEqual(Object.keys(v2));
+    const changed = Object.keys(v2).filter((k) => v2[k] !== v3[k]);
+    expect(changed).toEqual(["tools.create_finding.description", "tools.create_finding.fields.expected", "tools.list_findings.description"]);
   });
 
   test("no version mentions a planted bug", () => {

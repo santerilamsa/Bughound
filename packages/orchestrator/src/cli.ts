@@ -9,7 +9,7 @@
  * API call, so --budget caps what one run may spend (default $0.50).
  * Every step is saved to data/<run>/trace.jsonl; --thinking-summaries asks the
  * API for readable thinking in it (visibility only, the model thinks the same).
- * --descriptions v1|v2 picks the findings tool descriptions (default: current).
+ * --descriptions v1|v2|v3 picks the findings tool descriptions (default: v2).
  */
 import { createBudget, DEFAULT_MAX_TURNS, hasPrice, type AgentEvent, type RunConfig, type Usage } from "@bughound/agents";
 import { openStore, parseDescriptionsVersion } from "@bughound/findings-mcp";

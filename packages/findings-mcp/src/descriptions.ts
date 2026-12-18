@@ -14,6 +14,11 @@
  * - v1: first version. It predates the reporter, so a v1 run's reporter gets the
  *   save_report text that v2 introduced; everything else is v1's own text.
  * - v2: added save_report for the reporter. Texts the planner and testers see are unchanged.
+ * - v3: evidence before reporting, aimed at precision and duplicates. create_finding
+ *   asks for a bug seen twice, checked against list_findings and with an expected
+ *   result that rests on what the application shows or on a rule ordinary users
+ *   rely on, not on taste or strict standards; the expected field asks why.
+ *   list_findings compares causes, not wording. Other texts as in v2.
  */
 const serverInstructions =
   "Stores the test plan and the bugs found during one test run. " +
@@ -88,6 +93,35 @@ const saveReport = {
   },
 } as const;
 
+/** v3: only these texts differ from v2. */
+const v3Tools = {
+  ...v1Tools,
+  create_finding: {
+    ...v1Tools.create_finding,
+    description:
+      "Save one bug you found in the application under test. Before you call this, make sure of three things: " +
+      "you saw it happen twice, following your own steps from a fresh browser; list_findings has no finding " +
+      "with the same cause; and your expected result rests on evidence, not on taste. Evidence is something " +
+      "the application itself shows or says (its labels, messages, help texts, earlier steps, numbers you can " +
+      "recalculate) or a rule that ordinary users of such an application rely on. Do not report personal " +
+      "preferences, style choices or strict technical standards that ordinary users would not notice. " +
+      "Report each bug once.",
+    fields: {
+      ...v1Tools.create_finding.fields,
+      expected:
+        "What should have happened, and why you expect it: what the application showed or said, " +
+        "the earlier step it contradicts, or the calculation.",
+    },
+  },
+  list_findings: {
+    ...v1Tools.list_findings,
+    description:
+      "List the bugs already reported in this test run, by you or other testers. Check it before reporting. " +
+      "Compare causes, not wording: if one fix would solve both your bug and a listed one, it is the same bug, " +
+      "even when it shows on another page or with other values, so do not report it again.",
+  },
+};
+
 /** The shape of the texts, with any wording: every version names the same tools and fields. */
 type Texts<T> = { [K in keyof T]: T[K] extends string ? string : Texts<T[K]> };
 
@@ -97,10 +131,10 @@ export interface ToolDescriptions {
 }
 
 /** Every released version, oldest first. */
-export const DESCRIPTIONS_VERSIONS = ["v1", "v2"] as const;
+export const DESCRIPTIONS_VERSIONS = ["v1", "v2", "v3"] as const;
 export type DescriptionsVersion = (typeof DESCRIPTIONS_VERSIONS)[number];
 
-/** The version used when a run does not ask for one. */
+/** The version used when a run does not ask for one; stays v2 until v3 has been measured against it. */
 export const DESCRIPTIONS_VERSION: DescriptionsVersion = "v2";
 
 export const descriptions: Record<DescriptionsVersion, ToolDescriptions> = {
@@ -108,6 +142,7 @@ export const descriptions: Record<DescriptionsVersion, ToolDescriptions> = {
   // v2 only added save_report, which v1 runs get too (see the changelog), so
   // the agents see the same words under both names.
   v2: { serverInstructions, tools: { ...v1Tools, save_report: saveReport } },
+  v3: { serverInstructions, tools: { ...v3Tools, save_report: saveReport } },
 };
 
 /** Checks a version name from the command line or the environment; undefined gives the default. */
