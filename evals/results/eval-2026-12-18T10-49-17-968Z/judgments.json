@@ -1,0 +1,95 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.001999325,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 71,
+      "title": "Product page accepts quantity far above stock and cart holds more than is in stock",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding 100 units of Teepannu with only 8 in stock is accepted and the cart holds 102, so stock is not enforced."
+    },
+    {
+      "findingId": 72,
+      "title": "Product search misses products when the query starts with a lowercase letter (e.g. 'kahvi' does not find Kahvimuki)",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Search matching depends on letter case ('kahvi' finds nothing while 'Kahv' finds Kahvimuki; 'TEEPANNU' fails), which is the case-sensitivity defect."
+    },
+    {
+      "findingId": 73,
+      "title": "Header cart badge counts product lines, not units (3 mugs show 'Ostoskori, 1 tuote')",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header badge shows 1 for 4 Kahvimuki and counts product lines instead of units."
+    },
+    {
+      "findingId": 74,
+      "title": "Cart accepts negative quantity, producing negative line total and total (-53,10 €)",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "The cart accepts -1 for Pöytälamppu, giving a negative line total and a negative total."
+    },
+    {
+      "findingId": 75,
+      "title": "Cart allows quantity above the stock limit shown on the line ('Enintään 3 kpl')",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart accepts quantities of 4 and 999999 for a product with 3 in stock, so the stock limit is not enforced in the cart."
+    },
+    {
+      "findingId": 76,
+      "title": "Unknown or label-style category in URL empties the list while the select shows 'Kaikki'",
+      "bug": null,
+      "reason": "Unknown or label-style category values in the URL empty the list; this is not among the known defects."
+    },
+    {
+      "findingId": 77,
+      "title": "Checkout accepts 4- and 6-digit postal codes (e.g. 1234, 001000) without error",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "The checkout accepts 4-digit (and 6-digit) postal codes without the 5-digit error."
+    },
+    {
+      "findingId": 78,
+      "title": "Coupon TERVE10 can be stacked repeatedly, discount goes above 100% and total becomes negative",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "The same TERVE10 code can be applied repeatedly and the discounts add up beyond 100%."
+    },
+    {
+      "findingId": 79,
+      "title": "Checkout form data is lost when the user goes to the cart and back",
+      "bug": null,
+      "reason": "Checkout form data is lost when navigating to the cart and back; this is not among the known defects."
+    },
+    {
+      "findingId": 80,
+      "title": "Free-shipping hint counts the discounted subtotal while free shipping is decided on the undiscounted subtotal",
+      "bug": "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+      "reason": "Free shipping is decided on the undiscounted subtotal, so shipping shows free after a coupon drops the discounted total below 50 €."
+    },
+    {
+      "findingId": 81,
+      "title": "Email validation accepts malformed domains such as 'user@x..fi' and 'user@-x.fi'",
+      "bug": null,
+      "reason": "Malformed email domains like 'x..fi' and '-x.fi' pass validation; this is not among the known defects."
+    },
+    {
+      "findingId": 82,
+      "title": "Order confirmation ignores coupon discount and shows the undiscounted total",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The order confirmation omits the TERVE10 discount and shows 51,60 € instead of the 46,44 € shown at checkout."
+    },
+    {
+      "findingId": 83,
+      "title": "Unknown route page has the generic title 'Bugikauppa' instead of 'Sivua ei löytynyt – Bugikauppa'",
+      "bug": null,
+      "reason": "The 404 page tab title is inconsistent; this is not among the known defects."
+    }
+  ]
+}
