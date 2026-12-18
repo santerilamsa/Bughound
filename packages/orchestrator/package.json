@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": { ".": "./src/index.ts", "./trace-file": "./src/trace-file.ts" },
   "scripts": {
     "agents": "node --env-file-if-exists=../../.env src/cli.ts",
     "typecheck": "tsc -p tsconfig.json"

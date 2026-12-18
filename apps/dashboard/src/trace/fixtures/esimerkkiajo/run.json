@@ -1,0 +1,79 @@
+{
+  "runId": "esimerkkiajo",
+  "bugs": [
+    "BUG_DISCOUNT_STACKS",
+    "BUG_POSTAL_CODE_4_DIGITS",
+    "BUG_ORDER_LOSES_DISCOUNT"
+  ],
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 2,
+    "maxTurns": 10,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "costUsd": 0.146,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 86
+  },
+  "findings": [
+    {
+      "id": 1,
+      "runId": "esimerkkiajo",
+      "agentId": "tester-cart",
+      "title": "Discount code can be applied twice and the discounts add up",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Add Kahvimuki to the cart.",
+        "Enter ALE20 and click Käytä koodi.",
+        "Click Käytä koodi again."
+      ],
+      "expected": "The code applies once: 20 %.",
+      "actual": "The discount grows to 40 % and the total to 7,74 €."
+    },
+    {
+      "id": 2,
+      "runId": "esimerkkiajo",
+      "agentId": "tester-checkout",
+      "title": "Checkout accepts a 4-digit postal code",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Fill the checkout form with postal code 1234.",
+        "Click Tilaa."
+      ],
+      "expected": "An error: the postal code has 5 digits.",
+      "actual": "The order is placed."
+    },
+    {
+      "id": 3,
+      "runId": "esimerkkiajo",
+      "agentId": "tester-cart",
+      "title": "Applying the code a third time gives 60 % off",
+      "severity": "medium",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Apply ALE20 three times."
+      ],
+      "expected": "20 %.",
+      "actual": "60 %."
+    },
+    {
+      "id": 4,
+      "runId": "esimerkkiajo",
+      "agentId": "tester-cart",
+      "title": "Prices of 1000 euro and more lack a thousands separator",
+      "severity": "low",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Add 126 Kahvimuki to the cart."
+      ],
+      "expected": "1 625,40 €",
+      "actual": "1625,40 €"
+    }
+  ]
+}

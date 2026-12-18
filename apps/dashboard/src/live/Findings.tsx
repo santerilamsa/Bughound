@@ -5,7 +5,7 @@ import { agentName, formatTime, severityLabel } from "./format";
 import { ScreenshotSlot } from "./ScreenshotSlot";
 import type { Finding } from "./state";
 
-const severityVariant: Record<Severity, BadgeVariant> = { critical: "critical", high: "bug", medium: "warn", low: "neutral" };
+export const severityVariant: Record<Severity, BadgeVariant> = { critical: "critical", high: "bug", medium: "warn", low: "neutral" };
 
 /** One card per saved finding, newest first so a new one is seen without scrolling. */
 export function Findings({ findings }: { findings: Finding[] }) {

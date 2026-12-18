@@ -1,0 +1,33 @@
+{
+  "runId": "esimerkkiajo",
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 2,
+    "maxTurns": 10,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "costUsd": 0.146,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 86
+  },
+  "findings": {
+    "total": 4,
+    "correct": 3,
+    "duplicates": 1,
+    "found": [
+      "BUG_DISCOUNT_STACKS",
+      "BUG_POSTAL_CODE_4_DIGITS"
+    ],
+    "missed": [
+      "BUG_ORDER_LOSES_DISCOUNT"
+    ],
+    "recall": 0.6666666666666666,
+    "precision": 0.75
+  }
+}

@@ -192,7 +192,12 @@ export async function runClaudeAgent(cfg: RunConfig, opts: ClaudeAgentOptions): 
           kill();
           return;
         }
+        const first = !messages.has(id);
         if (usage) messages.set(id, usageFrom(cfg.model, usage));
+        // Like the API loop, a turn's usage comes before its blocks, so a reader can
+        // put each tool call's cost on it. Later lines of the message may still raise
+        // the output tokens: these are estimates, and `done` has the true total.
+        if (first && usage) emit({ type: "usage", agent, turn: messages.size, usage: messages.get(id)!, total: sum() });
       }
       if (typeof content === "string") return;
       for (const block of content) {

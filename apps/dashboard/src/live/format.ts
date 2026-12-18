@@ -7,8 +7,9 @@ export function formatTime(ms: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function formatCost(usd: number) {
-  return `${usd.toLocaleString("fi-FI", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} $`;
+/** A step costs fractions of a cent: give it `digits` 4. */
+export function formatCost(usd: number, digits = 3) {
+  return `${usd.toLocaleString("fi-FI", { minimumFractionDigits: digits, maximumFractionDigits: digits })} $`;
 }
 
 export function agentName(id: string) {
@@ -86,4 +87,16 @@ export function describeCall(call: Pick<ToolCall, "tool" | "input">) {
     default:
       return "Käytti työkalua";
   }
+}
+
+/** "Mietti (noin 270 tokenia)": the model's thinking is hidden, only its size is known. */
+export function thinkingLabel(blocks: number, tokens: number) {
+  const size = tokens ? ` (noin ${tokens.toLocaleString("fi-FI")} tokenia)` : "";
+  return blocks > 1 ? `Mietti ${blocks} kertaa${size}` : `Mietti${size}`;
+}
+
+export function formatDuration(ms: number) {
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toLocaleString("fi-FI", { maximumFractionDigits: 1 })} s`;
+  return formatTime(ms);
 }

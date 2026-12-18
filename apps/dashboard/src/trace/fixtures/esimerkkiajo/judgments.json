@@ -1,0 +1,36 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.002,
+  "bugs": {
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 1,
+      "title": "Discount code can be applied twice and the discounts add up",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Applying the code twice adds the discounts up."
+    },
+    {
+      "findingId": 2,
+      "title": "Checkout accepts a 4-digit postal code",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "A 4-digit postal code is accepted."
+    },
+    {
+      "findingId": 3,
+      "title": "Applying the code a third time gives 60 % off",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "The same stacking discount, seen a third time."
+    },
+    {
+      "findingId": 4,
+      "title": "Prices of 1000 euro and more lack a thousands separator",
+      "bug": null,
+      "reason": "A formatting issue unrelated to any listed defect."
+    }
+  ]
+}
