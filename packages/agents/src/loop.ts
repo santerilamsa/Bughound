@@ -5,10 +5,33 @@ import type { McpToolset } from "./mcp.ts";
 /** What happens during a run; the orchestrator forwards these to the dashboard (SSE). */
 export type AgentEvent =
   | { type: "text"; agent: string; text: string }
+  /**
+   * A thinking block. Current models return it with empty text unless thinking
+   * display is "summarized"; `redacted` blocks carry no text at all. `tokens` is
+   * Claude Code's own estimate of the thinking tokens before the block.
+   */
+  | { type: "thinking"; agent: string; text: string; redacted?: boolean; tokens?: number }
   | { type: "tool_call"; agent: string; id: string; toolset: string; tool: string; input: unknown }
-  | { type: "tool_result"; agent: string; id: string; tool: string; isError: boolean; text: string; images: number }
+  | {
+      type: "tool_result";
+      agent: string;
+      id: string;
+      tool: string;
+      isError: boolean;
+      /** The whole text of the result; whoever stores it may shorten it. */
+      text: string;
+      images: number;
+      /** The images themselves (base64), for the trace; not for logs or the browser. */
+      imageData?: ToolImage[];
+    }
   | { type: "usage"; agent: string; turn: number; usage: Usage; total: Usage }
   | { type: "done"; agent: string; reason: StopReason; turns: number; total: Usage };
+
+export interface ToolImage {
+  mediaType: string;
+  /** Base64. */
+  data: string;
+}
 
 export type StopReason = "finished" | "max_turns" | "refusal" | "max_tokens" | "budget";
 
@@ -27,6 +50,12 @@ export interface AgentOptions {
   maxTurns: number;
   /** Spending cap shared with the other agents of the run; checked before every turn. */
   budget?: Budget;
+  /**
+   * "summarized" asks the API for readable thinking summaries for the trace.
+   * Visibility only: the model thinks (and is billed) the same either way.
+   * Unset keeps the model's default, where thinking text comes back empty.
+   */
+  thinkingDisplay?: "summarized";
   onEvent?: (event: AgentEvent) => void;
 }
 
@@ -88,6 +117,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
         output_config: { effort: opts.effort },
         // Caches the growing conversation, so each turn pays full price only for what is new.
         cache_control: { type: "ephemeral" },
+        ...(opts.thinkingDisplay ? { thinking: { type: "adaptive" as const, display: opts.thinkingDisplay } } : {}),
         ...fallbacks,
       });
 
@@ -99,6 +129,11 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
 
       // Thinking blocks must go back unchanged, so the whole content is appended.
       messages.push({ role: "assistant", content: response.content });
+
+      for (const block of response.content) {
+        if (block.type === "thinking") emit({ type: "thinking", agent, text: block.thinking });
+        else if (block.type === "redacted_thinking") emit({ type: "thinking", agent, text: "", redacted: true });
+      }
 
       const text = response.content
         .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
@@ -131,8 +166,8 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
           id: call.id,
           tool: call.name,
           isError: result.isError,
-          text: result.content.flatMap((c) => (c.type === "text" ? [c.text] : [])).join("\n").slice(0, 2000),
-          images: result.content.filter((c) => c.type === "image").length,
+          text: result.content.flatMap((c) => (c.type === "text" ? [c.text] : [])).join("\n"),
+          ...imagesOf(result.content),
         });
         results.push({ type: "tool_result", tool_use_id: call.id, content: result.content, is_error: result.isError });
       }
@@ -148,6 +183,18 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     emit({ type: "done", agent, reason, turns, total });
     return { reason, turns, finalText, usage: total };
   }
+}
+
+/** The image blocks of a tool result, counted and as data. */
+export function imagesOf(content: readonly { type: string; source?: unknown }[]): { images: number; imageData?: ToolImage[] } {
+  const imageData = content.flatMap((c) => {
+    const source = c.source as { type?: string; media_type?: string; data?: string } | undefined;
+    return c.type === "image" && source?.type === "base64" && source.media_type && source.data
+      ? [{ mediaType: source.media_type, data: source.data }]
+      : [];
+  });
+  const images = content.filter((c) => c.type === "image").length;
+  return imageData.length ? { images, imageData } : { images };
 }
 
 function toolOwners(toolsets: McpToolset[]) {

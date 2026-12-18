@@ -39,6 +39,10 @@ flowchart LR
 3. **Raportoija** yhdistää saman bugin päällekkäiset löydökset.
 4. **Evalit** vertaavat löydöksiä istutettuihin bugeihin ja laskevat recallin, precisionin ja hinnan.
 
+## Ajon jälki
+
+Jokainen ajo tallentaa agenttien jokaisen askeleen tiedostoon `trace.jsonl`: ajattelun, työkalukutsun parametreineen, tuloksen, keston ja hinnan, sekä kuvakaappaukset kansioon `screenshots/`. Ensimmäinen rivi kertoo, miten ajo tehtiin (malli, promptien ja työkalukuvausten versiot), joten ajoja voi verrata keskenään jälkikäteen. Hallintapaneeli lukee samat rivit. Tarkemmin: [tekninen kuvaus](docs/tekninen-kuvaus.md#ajon-jälki).
+
 ## Suunnittelupäätökset
 
 * **Bugit lippujen takana.** Jokaisen bugin voi kytkeä päälle tai pois. E2E-testit ajetaan sekä puhdasta kauppaa että kaikkien bugien kauppaa vastaan, joten jokainen bugi on todistetusti näkyvissä selaimessa. Liput korvataan buildissa vakioilla, joten agentti ei voi lukea niitä sivun koodista.

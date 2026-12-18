@@ -64,6 +64,17 @@ pnpm agents --url http://localhost:3000 --testers 2 --model claude-haiku-5-5 --b
 
 `--budget` (oletus 0,50 $) on koko ajon yhteinen kattohinta: jokainen agentti tarkistaa sen ennen jokaista kierrosta, ja jonossa odottavat testaajat jäävät käynnistämättä, kun budjetti on käytetty. Ajo voi ylittää katon enintään yhden kierroksen verran jokaista samaan aikaan käynnissä olevaa agenttia kohden. Halvin malli on Claude Haiku 5.5 (0,10 $ / 0,50 $ miljoonalta tokenilta, yli 100 000 tokenin prompteissa viisinkertainen).
 
+## Ajon jälki
+
+Jokainen ajo kirjoittaa tiedoston `trace.jsonl`: `pnpm agents` kansioon `data/<ajo>/`, eval-ajo kansioon `evals/results/<ajo>/`. Tallennin (`packages/orchestrator/src/trace.ts`) kuuntelee agenttien ja jonon tapahtumia ja kirjoittaa jokaisesta yhden JSON-rivin heti, joten kaatuneestakin ajosta jää jälki.
+
+* **Otsikkorivi** (ensimmäinen rivi): `traceVersion`, `runId`, `startedAt`, `runner` (`api` tai `claude-code`), malli, effort, osoite, `promptsVersion`, `descriptionsVersion` ja eval-ajoissa päällä olleet bugit.
+* **Tapahtumarivit:** `{ seq, at, source, event }`. `at` on millisekunteja ajon alusta, `source` on `agent` tai `queue`, ja `event` on agentin tai jonon oma tapahtuma: `thinking`, `text`, `tool_call`, `tool_result`, `usage` (kierroksen ja kertynyt hinta), `done` sekä jonon `job_*`. Sama muoto on hallintapaneelin `RunEvent`, joten tallennettu ja live-ajo luetaan samalla koodilla.
+* **Työkalutulokset** saavat keston (`durationMs`, kutsusta tulokseen). Yli 20 000 merkin teksti (esim. saavutettavuuspuu) lyhennetään, ja alkuperäinen pituus jää kenttään `textLength`. Kuvat tallennetaan tiedostoiksi `screenshots/<seq>.png`, ja rivi viittaa niihin kentässä `screenshots`.
+* **Versiointi:** `TRACE_VERSION` kasvaa, kun muoto muuttuu. `readTrace` kieltäytyy lukemasta uudempaa versiota kuin tuntee.
+
+**Ajattelu.** Nykymallit (Haiku 5.5, Opus 5.5) ajattelevat aina, mutta palauttavat oletuksena ajattelulohkon tyhjänä (`display: "omitted"`). Jälkeen tallentuu silloin vain se, että malli ajatteli ja missä kohtaa. Claude Code -ajossa lohko on samoin tyhjä, mutta Claude Code kertoo ajattelutokenien arvion, joka tallentuu kenttään `tokens`. API-ajossa `--thinking-summaries` pyytää luettavan tiivistelmän (`display: "summarized"`): se muuttaa vain näkyvyyttä, ei mallin toimintaa eikä hintaa, ja asetus tallentuu otsikkoon ja `run.json`-tiedostoon.
+
 ## Evalit
 
 `evals/` mittaa, kuinka hyvin ajo onnistui, vertaamalla löydöksiä istutettuihin bugeihin.
@@ -86,7 +97,7 @@ Luvut lasketaan sekä testaajien löydöksistä että raportoijan ryhmistä, jot
 
 **Tuomari** päättää, mitä bugia kukin löydös kuvaa. `run` käyttää oletuksena mallia (`--judge-model`, oletus Claude Haiku 5.5), `score` ihmistä: se kirjoittaa tiedoston `judgments.json`, johon tuomiot täytetään käsin. Mallin tuomiot menevät samaan tiedostoon, joten ne voi tarkistaa, korjata ja pisteyttää uudelleen.
 
-Jokaisesta ajosta tallentuu kansioon `evals/results/<ajo>/` asetukset ja löydökset (`run.json`), tuomiot (`judgments.json`) ja tulos (`score.json`).
+Jokaisesta ajosta tallentuu kansioon `evals/results/<ajo>/` asetukset ja löydökset (`run.json`), tuomiot (`judgments.json`), tulos (`score.json`) ja ajon jälki (`trace.jsonl`, katso [Ajon jälki](#ajon-jälki)).
 
 ### Evalit Claude-tilauksella
 

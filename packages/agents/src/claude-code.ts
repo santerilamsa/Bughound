@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { addUsage, emptyUsage, hasPrice, usageOf, type Usage } from "./cost.ts";
-import { AgentFailedError, type AgentResult, type CreateMessage, type StopReason } from "./loop.ts";
+import { AgentFailedError, imagesOf, type AgentResult, type CreateMessage, type StopReason } from "./loop.ts";
 import { plannerSystem, plannerTask, reporterSystem, reporterTask, testerSystem, testerTask } from "./prompts.ts";
 import { browserServer, findingsServer, type RunConfig, type ServerCommand } from "./roles.ts";
 
@@ -65,8 +65,11 @@ interface StreamUsage {
 
 type StreamBlock =
   | { type: "text"; text: string }
+  /** Empty text with today's models: Claude Code does not ask for thinking summaries. */
+  | { type: "thinking"; thinking: string }
+  | { type: "redacted_thinking" }
   | { type: "tool_use"; id: string; name: string; input: unknown }
-  | { type: "tool_result"; tool_use_id: string; is_error?: boolean; content?: string | { type: string; text?: string }[] };
+  | { type: "tool_result"; tool_use_id: string; is_error?: boolean; content?: string | { type: string; text?: string; source?: unknown }[] };
 
 interface ResultLine {
   type: "result";
@@ -79,7 +82,18 @@ interface ResultLine {
   usage?: StreamUsage;
 }
 
-type StreamLine = ResultLine | { type: "assistant" | "user"; message: { id?: string; content: StreamBlock[] | string; usage?: StreamUsage } };
+/** Claude Code's running estimate of the thinking tokens of the response being generated. */
+interface ThinkingTokensLine {
+  type: "system";
+  subtype: "thinking_tokens";
+  estimated_tokens_delta?: number;
+}
+
+type StreamLine =
+  | ResultLine
+  | ThinkingTokensLine
+  | { type: "system"; subtype?: string }
+  | { type: "assistant" | "user"; message: { id?: string; content: StreamBlock[] | string; usage?: StreamUsage } };
 
 /** Runs `claude -p` once and hands every line of its stream to `onLine`; `kill` ends it early. */
 async function runClaude(
@@ -150,6 +164,7 @@ export async function runClaudeAgent(cfg: RunConfig, opts: ClaudeAgentOptions): 
   let finalText = "";
   let stopped: StopReason | undefined;
   let result: ResultLine | undefined;
+  let thinkingTokens = 0;
   const sum = () => [...messages.values()].reduce(addUsage, emptyUsage());
   const fail = (cause: string) => {
     const usage = result?.total_cost_usd === undefined ? sum() : { ...sum(), costUsd: result.total_cost_usd };
@@ -165,6 +180,10 @@ export async function runClaudeAgent(cfg: RunConfig, opts: ClaudeAgentOptions): 
         result = line;
         return;
       }
+      if (line.type === "system" && "estimated_tokens_delta" in line) {
+        thinkingTokens += line.estimated_tokens_delta ?? 0;
+        return;
+      }
       if (line.type !== "assistant" && line.type !== "user") return;
       const { id, content, usage } = line.message;
       if (line.type === "assistant" && id) {
@@ -177,7 +196,17 @@ export async function runClaudeAgent(cfg: RunConfig, opts: ClaudeAgentOptions): 
       }
       if (typeof content === "string") return;
       for (const block of content) {
-        if (block.type === "text" && line.type === "assistant" && block.text.trim()) {
+        if ((block.type === "thinking" || block.type === "redacted_thinking") && line.type === "assistant") {
+          const text = block.type === "thinking" ? block.thinking : "";
+          emit({
+            type: "thinking",
+            agent,
+            text,
+            ...(block.type === "redacted_thinking" ? { redacted: true } : {}),
+            ...(thinkingTokens ? { tokens: thinkingTokens } : {}),
+          });
+          thinkingTokens = 0;
+        } else if (block.type === "text" && line.type === "assistant" && block.text.trim()) {
           finalText = block.text.trim();
           emit({ type: "text", agent, text: finalText });
         } else if (block.type === "tool_use") {
@@ -192,8 +221,8 @@ export async function runClaudeAgent(cfg: RunConfig, opts: ClaudeAgentOptions): 
             id: block.tool_use_id,
             tool: toolNames.get(block.tool_use_id) ?? "?",
             isError: block.is_error === true,
-            text: parts.flatMap((p) => (p.type === "text" && p.text ? [p.text] : [])).join("\n").slice(0, 2000),
-            images: parts.filter((p) => p.type === "image").length,
+            text: parts.flatMap((p) => (p.type === "text" && p.text ? [p.text] : [])).join("\n"),
+            ...imagesOf(parts),
           });
         }
       }

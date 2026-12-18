@@ -29,7 +29,11 @@ function memoryStore() {
   return store;
 }
 
-type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: unknown };
+type Block =
+  | { type: "text"; text: string }
+  | { type: "tool_use"; id: string; name: string; input: unknown }
+  | { type: "thinking"; thinking: string; signature: string }
+  | { type: "redacted_thinking"; data: string };
 
 /** A model that answers with the given turns in order and records every request. */
 function scripted(turns: { content: Block[]; stop?: Anthropic.Beta.BetaStopReason }[]) {
@@ -130,6 +134,61 @@ describe("runAgent", () => {
     expect(request.model).toBe("claude-haiku-5-5");
     expect(request).not.toHaveProperty("fallbacks");
     expect(request).not.toHaveProperty("betas");
+  });
+
+  test("thinking blocks become events, in order, and go back to the model unchanged", async () => {
+    const set = await findings(memoryStore());
+    const thinking = { type: "thinking" as const, thinking: "", signature: "sig" };
+    const model = scripted([
+      { content: [thinking, { type: "tool_use", id: "t1", name: "list_findings", input: {} }] },
+      { content: [{ type: "redacted_thinking", data: "opaque" }, { type: "text", text: "Done." }] },
+    ]);
+    const events: AgentEvent[] = [];
+    await runAgent(options([set], model.createMessage, events));
+
+    expect(events.filter((e) => e.type !== "usage").map((e) => e.type)).toEqual(["thinking", "tool_call", "tool_result", "thinking", "text", "done"]);
+    expect(events.find((e) => e.type === "thinking")).toEqual({ type: "thinking", agent: "tester-1", text: "" });
+    expect(events.filter((e) => e.type === "thinking").at(-1)).toMatchObject({ redacted: true, text: "" });
+    expect(model.requests[1]!.messages[1]).toMatchObject({ role: "assistant", content: [thinking, { type: "tool_use" }] });
+  });
+
+  test("thinking is left to the model's default unless summaries are asked for", async () => {
+    const set = await findings(memoryStore());
+    const plain = scripted([{ content: [{ type: "text", text: "Done." }] }]);
+    await runAgent(options([set], plain.createMessage));
+    expect(plain.requests[0]).not.toHaveProperty("thinking");
+
+    const summaries = scripted([{ content: [{ type: "text", text: "Done." }] }]);
+    await runAgent({ ...options([set], summaries.createMessage), thinkingDisplay: "summarized" });
+    expect(summaries.requests[0]).toMatchObject({ thinking: { type: "adaptive", display: "summarized" } });
+  });
+
+  test("tool results carry their whole text and their images for the trace", async () => {
+    const long = "y".repeat(5000);
+    const browser: McpToolset = {
+      name: "browser",
+      tools: [{ name: "browser_take_screenshot", description: "Screenshot.", input_schema: { type: "object", properties: {} } }],
+      call: async () => ({
+        content: [
+          { type: "text", text: long },
+          { type: "image", source: { type: "base64", media_type: "image/png", data: "iVBORw0K" } },
+        ],
+        isError: false,
+      }),
+      close: async () => {},
+    };
+    const model = scripted([
+      { content: [{ type: "tool_use", id: "t1", name: "browser_take_screenshot", input: {} }] },
+      { content: [{ type: "text", text: "Done." }] },
+    ]);
+    const events: AgentEvent[] = [];
+    await runAgent(options([browser], model.createMessage, events));
+
+    expect(events.find((e) => e.type === "tool_result")).toMatchObject({
+      text: long,
+      images: 1,
+      imageData: [{ mediaType: "image/png", data: "iVBORw0K" }],
+    });
   });
 
   test("stops before the next turn once the shared budget is spent", async () => {

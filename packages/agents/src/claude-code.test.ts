@@ -60,6 +60,43 @@ test("the stream becomes agent events, and the result gives cost and turns", asy
   expect(events[1]).toMatchObject({ tool: "browser_click", isError: false, text: "ok" });
 });
 
+test("thinking blocks become events with Claude Code's token estimate; images and whole text come with tool results", async () => {
+  const events: AgentEvent[] = [];
+  const long = "z".repeat(3000);
+  // Line shapes as Claude Code 2.1.345 prints them for claude-haiku-5-5: the thinking text is empty.
+  const command = fakeClaude([
+    { type: "system", subtype: "thinking_tokens", estimated_tokens: 50, estimated_tokens_delta: 50 },
+    { type: "system", subtype: "thinking_tokens", estimated_tokens: 270, estimated_tokens_delta: 220 },
+    assistant("m1", { type: "thinking", thinking: "", signature: "sig" }),
+    assistant("m1", call),
+    {
+      type: "user",
+      message: {
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: "t1",
+            content: [
+              { type: "text", text: long },
+              { type: "image", source: { type: "base64", media_type: "image/png", data: "iVBORw0K" } },
+            ],
+          },
+        ],
+      },
+    },
+    assistant("m2", { type: "thinking", thinking: "" }),
+    assistant("m2", { type: "text", text: "Done." }),
+    { type: "result", subtype: "success", total_cost_usd: 0.01, usage },
+  ]);
+  await runClaudeAgent(config({ onEvent: (e) => events.push(e) }), agent(command));
+
+  expect(events.map((e) => e.type)).toEqual(["thinking", "tool_call", "tool_result", "thinking", "text", "done"]);
+  expect(events[0]).toEqual({ type: "thinking", agent: "tester-1", text: "", tokens: 270 });
+  // No estimate came before the second block.
+  expect(events[3]).toEqual({ type: "thinking", agent: "tester-1", text: "" });
+  expect(events[2]).toMatchObject({ text: long, images: 1, imageData: [{ mediaType: "image/png", data: "iVBORw0K" }] });
+});
+
 test("an agent that goes past the turn limit is stopped", async () => {
   const command = fakeClaude([assistant("m1", call), assistant("m2", call), assistant("m3", call)]);
   const result = await runClaudeAgent(config({ maxTurns: 2 }), agent(command));
