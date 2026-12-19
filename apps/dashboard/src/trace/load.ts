@@ -3,9 +3,10 @@
  * looked up by folder name in every place that writes traces.
  */
 import { readTrace, TRACE_FILE, type TraceHeader } from "@bughound/orchestrator/trace-file";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buildRunView, type RunView } from "../live/state";
+import { createJobWatch, tailTrace } from "../live/stream";
 import { linkFindings, summarize, type JudgmentsFile, type LinkedFinding, type RunFinding, type RunSummary } from "./analyze";
 
 export type RunSource = "eval" | "agents" | "example";
@@ -148,4 +149,30 @@ export function readRun(dir: string, id: string, source: RunSource): RunPage {
     ...(score ? { score: score.findings } : {}),
     ...(settings ? { settings } : {}),
   };
+}
+
+/** A trace untouched this long belongs to a run that has stopped, even if it never finished. */
+const ACTIVE_MS = 2 * 60_000;
+
+/** The newest run that is still being written: its trace changed lately and its jobs have not finished. */
+export function activeRun(now = Date.now()): string | undefined {
+  const found: { id: string; mtime: number; dir: string }[] = [];
+  for (const { source, dir } of sources) {
+    if (source === "example" || !existsSync(/* turbopackIgnore: true */ dir)) continue;
+    for (const entry of readdirSync(/* turbopackIgnore: true */ dir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !validId(entry.name)) continue;
+      const runDir = join(dir, entry.name);
+      const tracePath = join(runDir, TRACE_FILE);
+      if (!existsSync(tracePath) || existsSync(join(runDir, "run.json"))) continue;
+      const mtime = statSync(tracePath).mtimeMs;
+      if (now - mtime < ACTIVE_MS) found.push({ id: entry.name, mtime, dir: runDir });
+    }
+  }
+  found.sort((a, b) => b.mtime - a.mtime);
+  for (const run of found) {
+    const jobs = createJobWatch();
+    tailTrace(join(run.dir, TRACE_FILE)).read().forEach(jobs.add);
+    if (!jobs.ended()) return run.id;
+  }
+  return undefined;
 }

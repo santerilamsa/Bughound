@@ -167,14 +167,24 @@ Demokansio on tarkoituksella repon ulkopuolella: Claude Code lukee kaikki yläka
 
 ## Hallintapaneeli
 
-`apps/dashboard` näyttää ajon, kun se etenee. Ensimmäinen neljästä näkymästä, **Live-ajo**, on valmis esimerkkidatalla:
+`apps/dashboard` näyttää ajon, kun se etenee. **Live-ajo** (`/`) näyttää käynnissä olevan ajon reaaliajassa:
 
 * jokaisella agentilla on oma kaistansa yhteisellä aikajanalla, jossa näkyvät työkalukutsut, virheet ja löydökset
 * tapahtumaloki kertoo, mitä kukin agentti teki; kaistaa klikkaamalla näkee vain yhden agentin
 * löydös ilmestyy korttina, kun findings-palvelin on hyväksynyt sen
-* kuvakaappauksille on paikat; itse kuvat tulevat näkyviin, kun näkymä kytketään oikeaan ajoon
+* kun ajo on valmis, sivu kertoo sen ja linkittää ajon katselimeen (`/ajot/<ajo>`)
 
-Näkymä rakentuu pelkästään agenttien `AgentEvent`- ja jonon `QueueEvent`-tapahtumista (sekä niiden aikaleimasta), joten esimerkkidatan tilalle voi kytkeä SSE-virran muuttamatta komponentteja.
+Etusivu ohjaa uusimpaan käynnissä olevaan ajoon (`/live/<ajo>`): sen jälkeä on muutettu kahden minuutin sisällä, eikä ajo ole vielä valmis. Jos ajoa ei ole käynnissä, sivu toistaa keksittyä esimerkkiajoa (`src/live/mock-run.ts`) ja kertoo sen.
+
+**Live-päivitys (SSE).** Selain kuuntelee osoitetta `/live/<ajo>/tapahtumat` `EventSource`lla. Reitti seuraa ajon `trace.jsonl`-tiedostoa (`src/live/stream.ts`): se lukee tiedostoa 0,3 sekunnin välein siitä kohdasta, johon edellinen luku jäi, ja lähettää vain kokonaiset rivit. Tiedoston kasvun seuraaminen on yksinkertaisempi kuin orkestroijan oma lähetys, koska ajo (`pnpm agents` tai eval) on eri prosessi kuin Next.js, eikä sitä tarvitse muuttaa. Sama tiedosto on myös ajon pysyvä loki, joten uudelleenyhdistäminen on helppoa: jokaisen viestin id on rivin `seq`, ja kun yhteys katkeaa, selain lähettää viimeisen id:n otsakkeessa `Last-Event-ID`, jolloin palvelin jatkaa sen jälkeisestä rivistä. Asiakas hylkää lisäksi rivit, joiden `seq` on jo nähty, joten mikään tapahtuma ei näy kahdesti.
+
+Virta alkaa `header`-tapahtumalla (malli, osoite), ja sen jälkeen jokainen rivi on oma viestinsä. Työkalujen pitkät vastaukset, kuten saavutettavuuspuu, lyhennetään 600 merkkiin (koko teksti on katselimessa). Kuvia ei lähetetä virrassa, vaan rivi kertoo kuvan polun (`screenshots/<seq>.png`), ja selain hakee kuvan katselimen kuvareitiltä. Ajo on valmis, kun raportoija on lopettanut, suunnittelija on luovuttanut, eval on kirjoittanut `run.json`-tiedoston tai kaikki työt ovat päättyneet eikä uusia rivejä ole tullut 15 sekuntiin (ajo, jossa ei ole löydöksiä, ei käynnistä raportoijaa). Silloin palvelin lähettää `end`-tapahtuman ja sulkee virran, ja selain sulkee `EventSource`n, jottei se yhdistä uudelleen. Tila rakennetaan samalla funktiolla kuin katselimessa (`buildRunView`).
+
+Live-näkymää voi kokeilla ilman API-kutsuja toistamalla tallennetun ajon: skripti kirjoittaa sen rivit uuteen kansioon `data/replay-<aika>/` alkuperäisessä tahdissa tai nopeutettuna. Etusivu ohjaa toistoon automaattisesti.
+
+```sh
+pnpm --filter @bughound/dashboard replay evals/results/<ajo> --speed 10
+```
 
 ```sh
 pnpm dev    # hallintapaneeli: http://localhost:3001

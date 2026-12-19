@@ -24,7 +24,7 @@ TypeScript-monorepo (pnpm workspaces). Next.js molemmissa sovelluksissa. Paikall
   2. **Uusi ajo** – valitaan testattava osoite, päällä olevat bugiliput ja agenttien määrä.
   3. **Live-ajo** – demon tärkein näkymä: jokaisen agentin työkalukutsut aikajanana reaaliajassa, löydökset ilmestyvät kortteina, mukana Playwrightin kuvakaappaukset. README:n demo-GIF otetaan tästä.
   4. **Evalit** – recall, precision ja kustannus ajoittain kaavioina, jotta näkee, paransiko muutos tuloksia.
-* Live-päivitys: orkestroija lähettää tapahtumat ("agentti klikkasi", "löydös tallennettu") Server-Sent Eventseinä ja frontend kuuntelee niitä. SSE eikä WebSocket, koska data kulkee vain palvelimelta selaimeen.
+* Live-päivitys: hallintapaneeli seuraa ajon jälkeä (`trace.jsonl`) ja lähettää tapahtumat ("agentti klikkasi", "löydös tallennettu") Server-Sent Eventseinä, ja frontend kuuntelee niitä. SSE eikä WebSocket, koska data kulkee vain palvelimelta selaimeen.
 * Hallintapaneeli tehdään vasta, kun agentit toimivat (vaihe 7), jotta tiedetään, mitä dataa oikeasti näytetään. Aloitetaan Live-ajo-näkymästä mock-datalla ja kytketään se sitten oikeaan SSE-virtaan.
 * Käytä Playwright MCP:tä hallintapaneelin kuvakaappauksiin ja ulkoasun korjaamiseen.
 
