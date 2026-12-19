@@ -1,0 +1,77 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.00165552,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 155,
+      "title": "Cart counter in header counts product lines instead of units",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header counter shows distinct product lines instead of total units, which is exactly the defect described."
+    },
+    {
+      "findingId": 156,
+      "title": "Add to cart does not enforce stock limit (Teepannu accepts 9+ with 8 in stock)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding Teepannu beyond the 8 in stock is accepted, which is the stock-not-enforced defect on add to cart."
+    },
+    {
+      "findingId": 157,
+      "title": "Product search is case-sensitive (lowercase 'kahvi' finds nothing, 'Kahvi' finds Kahvimuki)",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Lowercase or uppercase search terms fail to match capitalised product names, which is the case-sensitive search defect."
+    },
+    {
+      "findingId": 158,
+      "title": "Cart line accepts negative quantity, making subtotal and total negative",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "A cart line quantity of -1 yields negative line, subtotal and total values that persist after reload."
+    },
+    {
+      "findingId": 159,
+      "title": "Checkout accepts postal codes that are not 5 digits (4 and 6 digits place an order)",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "Checkout accepts 4-digit and 6-digit postal codes and places the order, so the 5-digit validation is missing."
+    },
+    {
+      "findingId": 160,
+      "title": "Applying coupon TERVE10 again stacks the discount (20 % off)",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Reapplying TERVE10 stacks the discount to 20 %, which is the discount-stacking defect."
+    },
+    {
+      "findingId": 161,
+      "title": "Cart line quantity accepts more than the stock limit shown on the line (13 or 1000 of 12)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart line accepts quantities above the 12 in stock (13 and 1000), which is the stock-not-enforced defect in the cart."
+    },
+    {
+      "findingId": 162,
+      "title": "Checkout form data is lost when the user goes to the cart and back",
+      "bug": null,
+      "reason": "Losing checkout form data when navigating to the cart and back is not among the known defects."
+    },
+    {
+      "findingId": 163,
+      "title": "Free-shipping hint uses the discounted subtotal, so it shows a wrong amount when a coupon is applied",
+      "bug": null,
+      "reason": "The free-shipping hint showing a wrong amount with a coupon is a display calculation issue, not the shipping decision defect in the list."
+    },
+    {
+      "findingId": 164,
+      "title": "Coupon discount is lost on the order confirmation (order total shown as 44,60 € instead of 40,73 €)",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The confirmation page drops the coupon discount and shows a higher total than checkout, matching the order-loses-discount defect."
+    }
+  ]
+}

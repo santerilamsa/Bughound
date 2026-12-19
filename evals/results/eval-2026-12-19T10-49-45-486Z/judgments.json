@@ -1,0 +1,119 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.002387645,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 138,
+      "title": "Header cart counter shows 1 after adding 3 units of one product",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "Header counter shows 1 after adding 3 units of one product, counting lines instead of items."
+    },
+    {
+      "findingId": 139,
+      "title": "Add to cart accepts quantity far above stock (9999 of 25 in stock)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding 9999 units when only 25 are in stock is accepted into the cart."
+    },
+    {
+      "findingId": 140,
+      "title": "Product search is case-sensitive; lowercase or uppercase queries miss products",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Lowercase or uppercase search queries miss products because matching is case-sensitive."
+    },
+    {
+      "findingId": 141,
+      "title": "Invalid quantities (0, -1, 1.5) are silently ignored on add to cart with no message",
+      "bug": null,
+      "reason": "Invalid quantities being silently ignored with no message is a feedback issue not covered by any known defect."
+    },
+    {
+      "findingId": 142,
+      "title": "'Takaisin tuotteisiin' link drops the active search and category filter",
+      "bug": null,
+      "reason": "The back link dropping the search and filter is a navigation issue not covered by any known defect."
+    },
+    {
+      "findingId": 143,
+      "title": "Unknown or capitalised category in the URL shows an empty result with a blank category dropdown",
+      "bug": null,
+      "reason": "Unknown or capitalised category in the URL showing an empty result is not covered by any known defect."
+    },
+    {
+      "findingId": 144,
+      "title": "Cart accepts quantity above stock when edited in the cart (4 of 3 in stock)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart accepts a quantity of 4 when only 3 are in stock, so stock is not enforced."
+    },
+    {
+      "findingId": 145,
+      "title": "Checkout accepts 4-digit postal code 1234 and places the order",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "The checkout accepts the 4-digit postal code 1234 and places the order."
+    },
+    {
+      "findingId": 146,
+      "title": "Applying discount code TERVE10 twice stacks the discount to 20 %",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Applying TERVE10 twice stacks the discount to 20 %."
+    },
+    {
+      "findingId": 147,
+      "title": "Delivery form data is lost when going to the cart and back to checkout",
+      "bug": null,
+      "reason": "Losing delivery form data on a round trip to the cart is not covered by any known defect."
+    },
+    {
+      "findingId": 148,
+      "title": "Postal code 123456 is accepted and silently truncated to 12345 on the confirmation",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "A 6-digit postal code is accepted, showing the same missing 5-digit length check on postal codes, though the truncation is a related symptom."
+    },
+    {
+      "findingId": 149,
+      "title": "Cart accepts negative quantity: line total, subtotal and order total become negative",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "The cart accepts -1 quantity, producing negative line totals and a negative subtotal and total."
+    },
+    {
+      "findingId": 150,
+      "title": "Free-shipping hint uses discounted subtotal while shipping uses undiscounted subtotal (TERVE10)",
+      "bug": "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+      "reason": "Shipping is free based on the undiscounted subtotal even though the discounted total is below 50 €."
+    },
+    {
+      "findingId": 151,
+      "title": "Order confirmation drops TERVE10 discount and charges the undiscounted total",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The confirmation drops the TERVE10 discount and charges the undiscounted total."
+    },
+    {
+      "findingId": 152,
+      "title": "Order confirmation ignores discount code: total 18,80 € instead of 17,51 € applied at checkout",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The confirmation omits the discount line and shows a higher total than the checkout."
+    },
+    {
+      "findingId": 153,
+      "title": "Placing an order does not reduce product stock shown on the product page",
+      "bug": null,
+      "reason": "Stock not decreasing after an order is a different symptom from the known stock-limit defect of adding more than is in stock."
+    },
+    {
+      "findingId": 154,
+      "title": "404 page for unknown URL has generic title 'Bugikauppa' instead of a page-specific title",
+      "bug": null,
+      "reason": "A generic 404 page title is not covered by any known defect."
+    }
+  ]
+}

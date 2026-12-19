@@ -109,6 +109,25 @@ pnpm eval score               # pisteyttää viimeisimmän tallennetun ajon ilma
 
 Oletus pysyy v2:na, kunnes v3 on mitattu sitä vastaan.
 
+**Koe: v2 vs v3 (19.12.2026).** Kolme ajoa kummallakin versiolla vuorotellen (v2, v3, v2, …), muuten samat asetukset: `--runner claude-code --budget 2`, Claude Haiku 5.5, kaikki kahdeksan bugia päällä. Luvut ovat raportoijan raportista; ajot ovat kansioissa `evals/results/eval-2026-12-19T*`.
+
+| Ajo | Versio | Löydetyt bugit | Oikeita raportteja | Väärät hälytykset | Hinta | Kesto |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10-10 | v2 | 8 / 8 | 9 / 12 (75 %) | 2 | 0,43 $ | 11 min |
+| 10-22 | v3 | 7 / 8 | 8 / 12 (67 %) | 3 | 0,25 $ | 9 min |
+| 10-32 | v2 | 8 / 8 | 9 / 16 (56 %) | 6 | 0,22 $ | 8 min |
+| 10-41 | v3 | 8 / 8 | 9 / 12 (75 %) | 2 | 0,21 $ | 8 min |
+| 10-49 | v2 | 8 / 8 | 9 / 15 (60 %) | 5 | 0,39 $ | 9 min |
+| 10-59 | v3 | 7 / 8 | 8 / 10 (80 %) | 1 | 0,32 $ | 9 min |
+| **v2 yhteensä** | | **100 %** | **63 %** (27 / 43) | **4,3 / ajo** | 0,35 $ | 10 min |
+| **v3 yhteensä** | | **92 %** | **74 %** (25 / 34) | **2,0 / ajo** | 0,26 $ | 9 min |
+
+Kussakin ajossa yksi raportti oli päällekkäinen; se lasketaan raportteihin mutta ei vääriin hälytyksiin.
+
+* v3 vähensi vääriä hälytyksiä noin puoleen ja nosti precisionia noin 11 prosenttiyksikköä, koska testaajat kirjasivat vähemmän löydöksiä (keskimäärin 11 vs 16).
+* Hinta: v3 jätti kahdessa ajossa kolmesta löytämättä vaikean bugin `BUG_FREE_SHIPPING_BEFORE_DISCOUNT`. Näyttövaatimus (toista kahdesti, odotus sovelluksesta) näyttää karsivan myös oikeita mutta vaikeasti todistettavia löydöksiä.
+* Ajojen hajonta on suuri (v2:n precision 56–75 %, v3:n 67–80 %, alueet menevät päällekkäin), joten kolme ajoa versiota kohden antaa suunnan mutta ei tilastollista varmuutta. Oletus pysyy toistaiseksi v2:na.
+
 | Mittari | Mitä tarkoittaa |
 | --- | --- |
 | recall | kuinka monta päällä olevista bugeista löytyi (myös vaikeustasoittain) |

@@ -1,0 +1,89 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.001935395,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 126,
+      "title": "Product page adds more units than stock (e.g. 126 Kahvimuki with stock 25)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Product page accepts adding more units than the stock (26, 100 Kahvimuki and 5 Pöytälamppu), which is the stock-not-enforced defect."
+    },
+    {
+      "findingId": 127,
+      "title": "Header cart badge counts product lines, not units (4 + 3 pieces shows 2)",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header badge counts product lines rather than units, matching the cart-count defect."
+    },
+    {
+      "findingId": 128,
+      "title": "Product search is case-sensitive: lowercase 'kahvi' finds nothing, 'Kahvi' finds Kahvimuki",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Lowercase searches fail to find capitalised product names, matching the case-sensitive search defect."
+    },
+    {
+      "findingId": 129,
+      "title": "Category filter from URL is case-sensitive: /tuotteet?kategoria=Toimisto shows 'Kaikki' in the dropdown and no products",
+      "bug": null,
+      "reason": "The category filter from the URL is case-sensitive, but no known defect covers category filtering, so it matches none."
+    },
+    {
+      "findingId": 130,
+      "title": "Cart accepts negative quantity, giving negative line total and order total",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "A negative quantity (-1, -2) in the cart gives negative line and order totals, matching the negative-quantity defect."
+    },
+    {
+      "findingId": 131,
+      "title": "Cart quantity can be raised above stock limit (1000 units of Kahvimuki with stock 25)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart accepts 1000 units of Kahvimuki with stock 25, which is the stock-not-enforced defect on the cart edit path."
+    },
+    {
+      "findingId": 132,
+      "title": "Applying coupon TERVE10 repeatedly stacks the discount (up to any %)",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Applying TERVE10 repeatedly adds up the discount to 20 % and 30 %, matching the discount-stacking defect."
+    },
+    {
+      "findingId": 133,
+      "title": "Coupon discount disappears on order confirmation; charged total is 18,80 € instead of 17,51 €",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The coupon discount disappears on the order confirmation and the charged total is higher than the checkout total, matching the lost-discount defect."
+    },
+    {
+      "findingId": 134,
+      "title": "Checkout accepts 4-digit postal code (1234) and places the order",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "A 4-digit postal code (1234) is accepted and the order is placed, matching the 4-digit postal code defect."
+    },
+    {
+      "findingId": 135,
+      "title": "Free-shipping rule and hint disagree when coupon TERVE10 is applied",
+      "bug": "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+      "reason": "Shipping is free at a 50,30 € pre-discount subtotal even though the discounted total of 45,27 € is below the limit, which is the free-shipping-before-discount defect."
+    },
+    {
+      "findingId": 136,
+      "title": "Placing an order does not reduce product stock (Kahvimuki still 'Varastossa 25 kpl' after 5 units ordered)",
+      "bug": null,
+      "reason": "Orders do not reduce product stock, which is not among the known defects, so it matches none."
+    },
+    {
+      "findingId": 137,
+      "title": "Unknown route /foo has page title 'Bugikauppa' while other error pages use '... – Bugikauppa'",
+      "bug": null,
+      "reason": "The unknown-route page title lacks the ' – Bugikauppa' suffix, which is not among the known defects, so it matches none."
+    }
+  ]
+}

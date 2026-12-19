@@ -1,0 +1,372 @@
+{
+  "runId": "eval-2026-12-19T10-22-47-133Z",
+  "bugs": [
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+    "BUG_DISCOUNT_STACKS",
+    "BUG_NEGATIVE_QUANTITY",
+    "BUG_STOCK_NOT_ENFORCED",
+    "BUG_CART_COUNT_LINES",
+    "BUG_SEARCH_CASE_SENSITIVE",
+    "BUG_POSTAL_CODE_4_DIGITS",
+    "BUG_ORDER_LOSES_DISCOUNT"
+  ],
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 2,
+    "maxTurns": 80,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "descriptionsVersion": "v3",
+    "costUsd": 0.24803206,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 558
+  },
+  "findings": [
+    {
+      "id": 97,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-home-nav",
+      "title": "Header cart badge counts product lines instead of total items",
+      "severity": "medium",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open http://localhost:4200/ (fresh browser; the header cart badge shows 0).",
+        "Open http://localhost:4200/tuotteet/kahvimuki, keep Määrä at 1, click 'Lisää koriin'. Header shows 'Ostoskori, 1 tuote' with badge 1.",
+        "Open http://localhost:4200/tuotteet/muistikirja, set Määrä to 2, click 'Lisää koriin'. The status text says 'Lisätty koriin: 2 kpl'.",
+        "Look at the header: the badge shows 2 ('Ostoskori, 2 tuotetta').",
+        "Open the Ostoskori page: Kahvimuki quantity 1 (12,90 €) and Muistikirja quantity 2 (17,80 €) are listed, so 3 items are in the cart.",
+        "Optional repeat: on the Kahvimuki page click 'Lisää koriin' once more (Kahvimuki now 2, Muistikirja 2 = 4 items). The header badge still shows 2."
+      ],
+      "expected": "The header badge is labelled 'item-count' in the test plan and the cart shows 1 + 2 = 3 pieces, so the badge should show 3 ('Ostoskori, 3 tuotetta'). After the repeat step it should show 4. The badge should match the total quantity in the cart, as the cart itself and the 'Lisätty koriin: 2 kpl' message do.",
+      "actual": "The badge counts distinct product lines, not pieces. With 1 Kahvimuki and 2 Muistikirja (3 pieces) it shows 2, and with 2 Kahvimuki and 2 Muistikirja (4 pieces) it still shows 2. The aria label reads 'Ostoskori, 2 tuotetta'.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:25:18.956Z"
+    },
+    {
+      "id": 98,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-home-nav",
+      "title": "Malformed percent-encoded product URL shows bare 'Internal Server Error' page",
+      "severity": "low",
+      "url": "http://localhost:4200/tuotteet/%E0%A4%A",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/.",
+        "Navigate to http://localhost:4200/tuotteet/%E0%A4%A (an invalid percent-encoded product address).",
+        "Observe the page content and HTTP status."
+      ],
+      "expected": "Like other unknown addresses (for example /tuotteet/olematon, which shows 'Tuotetta ei löytynyt' with a link to products, and /xyz, which shows 'Sivua ei löytynyt' with a link to the home page), the app should show a normal 404 page inside the shop layout (header, footer and a link back), not a server error. A bad address should not be treated as a server failure.",
+      "actual": "The page shows only the plain text 'Internal Server Error' with no header, footer, navigation or link back to the shop. The HTTP status is 500 and the browser console logs an error. The same malformed encoding at the root (/%E0%A4%A) correctly returns the app's 404 page, so the problem is only on the product route.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:25:23.870Z"
+    },
+    {
+      "id": 99,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-catalogue-search",
+      "title": "Product search is case-sensitive: 'kahvi' finds nothing while 'Kahvi' finds Kahvimuki",
+      "severity": "high",
+      "url": "http://localhost:4200/tuotteet",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet (category Kaikki, count shows '8 tuotetta').",
+        "Click the 'Hae tuotteita' search box, type kahvi and press Enter.",
+        "Observe the result: 'Ei hakua vastaavia tuotteita.' (no products), even though the product Kahvimuki is in the list.",
+        "Clear the box, type KAHVI and press Enter: again 'Ei hakua vastaavia tuotteita.'.",
+        "Clear the box, type Kahvi (capital K only) and press Enter: the result is '1 tuote' with Kahvimuki.",
+        "Clear the box, type kuulakärkikynä (lowercase k) and press Enter: 'Ei hakua vastaavia tuotteita.' Type Kuulakärkikynä (capital K): '1 tuote'.",
+        "Clear the box, type pannu and press Enter: Teepannu is found, but Pannu (capital P) finds nothing."
+      ],
+      "expected": "The test plan states search is case-insensitive, and ordinary shop users expect 'kahvi', 'KAHVI' and 'Kahvi' to all find Kahvimuki, since the product name is 'Kahvimuki' regardless of how the customer types it. Searching is expected to find the same product whatever the letter case.",
+      "actual": "Search only matches when the letter case of the query equals the letter case in the product name. 'kahvi', 'KAHVI', 'kahvimuki', 'kuulakärkikynä', 'Pannu', 'Ö' and 'RETKI' find nothing or the wrong set, while 'Kahvi', 'Kahvimuki', 'Kuulakärkikynä', 'pannu' and 'ö' find the product. The result is '1 tuote' or 'Ei hakua vastaavia tuotteita.' depending on case only.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:25:59.492Z"
+    },
+    {
+      "id": 100,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-product-detail",
+      "title": "Product page accepts quantity above stock (26 of 25) and cart keeps it",
+      "severity": "high",
+      "url": "http://localhost:4200/tuotteet/kahvimuki",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki (stock text shows 'Varastossa 25 kpl').",
+        "Set the Määrä field to 26.",
+        "Click 'Lisää koriin'.",
+        "Status shows 'Lisätty koriin: 26 kpl' and the header badge shows 1.",
+        "Open http://localhost:4200/ostoskori.",
+        "Observe the Kahvimuki row: quantity 26 with the note 'Enintään 25 kpl', line total 335,40 €, subtotal 335,40 €, total 335,40 €."
+      ],
+      "expected": "The product shows 'Varastossa 25 kpl', so the shop should refuse quantities above 25 on the product page (error message or cap at 25), and the cart should never hold more than the stock. The cart page itself says 'Enintään 25 kpl' (maximum 25 pieces), which contradicts accepting 26 when adding.",
+      "actual": "The add-to-cart action accepts 26 and reports 'Lisätty koriin: 26 kpl'. The cart then holds 26 pieces of Kahvimuki (above the 25 in stock) and charges for all 26 (335,40 €). The same happens when the product is added on top of an existing cart line: 2 pieces already in the cart plus 26 gave a cart line of 28 with the note 'Enintään 25 kpl'.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:26:12.229Z"
+    },
+    {
+      "id": 101,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-catalogue-search",
+      "title": "Browser Back to the plain product list leaves the category filter and search box showing old values",
+      "severity": "medium",
+      "url": "http://localhost:4200/tuotteet",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet (category Kaikki, '8 tuotetta').",
+        "Set the Kategoria combobox to Keittiö and click 'Hae'. The address becomes ?haku=&kategoria=keittiö and the list shows 3 products ('3 tuotetta').",
+        "Set the Kategoria combobox back to Kaikki and click 'Hae'. The list shows '8 tuotetta'.",
+        "Click the browser Back button once: the list shows 3 products (Keittiö), as expected.",
+        "Click the browser Back button again: the address is /tuotteet and the list shows all '8 tuotetta'.",
+        "Observe the Kategoria combobox: it still shows Keittiö (the page's own state reads keittiö)."
+      ],
+      "expected": "When the address is /tuotteet with no filter parameters, the list shows all 8 products, and the Kategoria control should show 'Kaikki' to match. Likewise a search text typed earlier should not remain in the 'Hae tuotteita' box after going back to a page without search text. The form should always describe the filter that the list is showing.",
+      "actual": "The list and the address show the unfiltered state (8 tuotetta, /tuotteet), but the Kategoria combobox still shows Keittiö. In a related run, after searching 'tee' and then going back to /tuotteet, the 'Hae tuotteita' box still contained 'tee' while the list showed all 8 products. Going Forward again to ?haku=tee&kategoria= showed the combobox as Keittiö although the address has no category.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:27:10.794Z"
+    },
+    {
+      "id": 102,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-cart",
+      "title": "Applying discount code TERVE10 twice stacks to 20 % off and shows \"TERVE10 TERVE10\"",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki, set Määrä to 2, click 'Lisää koriin'.",
+        "Open http://localhost:4200/tuotteet/kuulakarkikyna, set Määrä to 3, click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori. Subtotal (Välisumma) shows 39,30 €, shipping 5,90 €, total 45,20 €.",
+        "In 'Alennuskoodi' type TERVE10 and click 'Käytä'. Summary shows 'TERVE10 (-10 %)', discount -3,93 €, total 41,27 €.",
+        "Type TERVE10 again in 'Alennuskoodi' and click 'Käytä'.",
+        "Observe the summary: code shown as 'TERVE10 TERVE10 (-20 %)', line 'Alennus (TERVE10 TERVE10)' -7,86 €, total 37,34 €.",
+        "Reload the page (http://localhost:4200/ostoskori): the doubled code and -7,86 € discount are still shown."
+      ],
+      "expected": "A single discount code should give one 10 % discount, as the cart's offer box says ('Käytä koodia TERVE10 – saat 10 % alennuksen'). Applying the same code again should either change nothing or be refused with a message such as 'Koodi on jo käytössä'. The discount should stay 10 % of 39,30 € = 3,93 €, and the total should stay 41,27 €. The code should appear once, as 'TERVE10 (-10 %)'.",
+      "actual": "The code is applied a second time on top of the first. The summary shows 'TERVE10 TERVE10 (-20 %)', the discount line reads 'Alennus (TERVE10 TERVE10)' -7,86 € and the total drops to 37,34 €. The doubled discount survives a page reload.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:28:21.454Z"
+    },
+    {
+      "id": 103,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-checkout-form",
+      "title": "Checkout accepts 4- and 6-digit postal codes (Finnish codes must be 5 digits)",
+      "severity": "high",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/ostoskori with one or more products in the cart (e.g. Kahvimuki x2 added on /tuotteet/kahvimuki), click 'Siirry kassalle'.",
+        "Fill Nimi 'Matti Meikäläinen', Sähköposti 'matti@esimerkki.fi', Katuosoite 'Mannerheimintie 1', Postitoimipaikka 'Helsinki'.",
+        "Type '0010' in Postinumero and click 'Vahvista tilaus' (leave the terms checkbox unchecked).",
+        "Observe: no postal code error is shown; only 'Hyväksy toimitusehdot jatkaaksesi.' appears.",
+        "Type '001000' (6 digits) in Postinumero and click 'Vahvista tilaus' again.",
+        "Observe: again no postal code error."
+      ],
+      "expected": "Finnish postal codes are exactly 5 digits. The application itself says so: for 'ABCDE', '00 100', '1234a' and '-1234' it shows 'Postinumerossa on 5 numeroa.' Therefore 4-digit '0010' and 6-digit '001000' should be refused with the same message, just as the other wrong-length or non-digit values are.",
+      "actual": "Postal codes '0010' (4 digits) and '001000' (6 digits) pass the postal code check. The field is not marked invalid and no 'Postinumerossa on 5 numeroa.' message appears; only the terms checkbox error is shown.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:28:46.474Z"
+    },
+    {
+      "id": 104,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-cart",
+      "title": "Cart accepts negative quantity: line total, subtotal and grand total become negative",
+      "severity": "critical",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kuulakarkikyna, set Määrä to 3, click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori. The Kuulakärkikynä row shows quantity 3 and line total 13,50 €.",
+        "In the 'Määrä: Kuulakärkikynä' spinbutton, enter -2 (fill the field with -2).",
+        "Observe the row, summary and total.",
+        "Reload http://localhost:4200/ostoskori and observe again."
+      ],
+      "expected": "Negative quantities are not possible for a purchase. The cart should refuse -2 (keep the previous quantity, show a message, or treat it as removal, as for 0), and every total must stay >= 0. A line total of 4,50 € x 2 should never be -9,00 €, and the order total should never be negative (the app states prices in euros and shows shipping 5,90 €, so a total of -2,20 € is impossible). Setting 0 already removes the line in this cart, so negative values should be handled the same way or refused.",
+      "actual": "The quantity -2 is accepted and kept after reload. The line shows '-2' with line total '-9,00 €', the Välisumma (subtotal) shows '-9,00 €', the Toimitus line still shows 5,90 €, and the Yhteensä (total) shows '-2,20 €'. The discount row disappears, while the summary still says 'TERVE10 (-10 %)'. The header badge shows 1. The hint also reads 'Tilaa vielä 58,10 € edestä...'.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:28:47.395Z"
+    },
+    {
+      "id": 105,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-cart",
+      "title": "Cart page quantity field accepts 101 although the line says 'Enintään 100 kpl'",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kuulakarkikyna (stock 'Varastossa 100 kpl'), keep Määrä at 1, click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori.",
+        "In the 'Määrä: Kuulakärkikynä' spinbutton enter 101 (fill the field with 101).",
+        "Observe the row, summary and total.",
+        "Reload http://localhost:4200/ostoskori and observe again."
+      ],
+      "expected": "The line itself says 'Enintään 100 kpl' (maximum 100 pieces), and the product page says 'Varastossa 100 kpl'. The cart should not accept 101 pieces: it should refuse the value with a message and keep the previous quantity, or cap it at 100. The line total should never be 454,50 € (101 x 4,50 €) when only 100 are in stock.",
+      "actual": "The value 101 is accepted and kept after reload. The row shows '101' with the note 'Enintään 100 kpl' and line total 454,50 €. Summary: Välisumma 454,50 €, discount -45,45 €, total 409,05 €. No error is shown.</actual>",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:28:57.257Z"
+    },
+    {
+      "id": 106,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-cart",
+      "title": "Decimal quantity in cart shows 2.5 in the field but keeps the old line total and gives no message",
+      "severity": "low",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/muistikirja, set Määrä to 2, click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori. The Muistikirja row shows quantity 2 and line total 17,80 €.",
+        "In the 'Määrä: Muistikirja' spinbutton enter 2.5.",
+        "Observe the field, the line total, the summary and any message.",
+        "Reload http://localhost:4200/ostoskori."
+      ],
+      "expected": "Either the quantity is accepted as a whole number and the totals are recalculated, or the value is refused with a visible message and the field is reset to the last valid quantity (2). The field should not show a value that the line total and summary do not reflect.",
+      "actual": "The field keeps showing '2.5', but the line total stays 17,80 €, the summary stays 17,80 € / 21,92 €, and no error message appears. After a reload the field shows 2 again, so the value was silently discarded.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:30:03.155Z"
+    },
+    {
+      "id": 107,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-checkout-form",
+      "title": "Order confirmation drops the TERVE10 discount: checkout shows 51,57 € but the order is confirmed at 57,30 €",
+      "severity": "high",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/teepannu, keep Määrä at 1, click 'Lisää koriin'.",
+        "Open http://localhost:4200/tuotteet/kuulakarkikyna, set Määrä to 3, click 'Lisää koriin'.",
+        "Open http://localhost:4200/tuotteet/muistikirja, click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori. Lines: Teepannu 34,90 €, Kuulakärkikynä 13,50 €, Muistikirja 8,90 €; Välisumma 57,30 €.",
+        "In 'Alennuskoodi' type TERVE10, click 'Käytä'. Summary shows 'Alennus (TERVE10)' -5,73 € and Yhteensä 51,57 €.",
+        "Click 'Siirry kassalle'. The 'Tilauksesi' panel shows Välisumma 57,30 €, Alennus (TERVE10) -5,73 €, Toimitus Ilmainen, Yhteensä 51,57 €.",
+        "Fill Nimi 'Matti Meikäläinen', Sähköposti 'matti@esimerkki.fi', Katuosoite 'Mannerheimintie 1', Postinumero '00100', Postitoimipaikka 'Helsinki', tick 'Hyväksyn toimitusehdot', click 'Vahvista tilaus'.",
+        "Observe the page /kassa/valmis (Kiitos tilauksestasi!)."
+      ],
+      "expected": "The order should be confirmed with the same figures the customer saw on the checkout page: Välisumma 57,30 €, Alennus (TERVE10) -5,73 €, Toimitus Ilmainen, Yhteensä 51,57 € (57,30 € × 0,9). The app's own checkout summary and the cart both show this discount, so the confirmation should not drop it.",
+      "actual": "The confirmation page lists the same three items and shows Välisumma 57,30 €, Toimitus Ilmainen and Yhteensä 57,30 €. The discount line is missing, so the confirmed order total is 5,73 € higher than the 51,57 € shown before submitting. (Reproduced twice: order BK-A7EBFCF4 in one run and BK-8600F22C in an earlier run.)",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:31:15.525Z"
+    },
+    {
+      "id": 108,
+      "runId": "eval-2026-12-19T10-22-47-133Z",
+      "agentId": "tester-checkout-form",
+      "title": "Checkout accepts invalid email 'a@b..fi' (consecutive dots in domain) and places the order",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki, keep Määrä at 1, click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori and click 'Siirry kassalle'.",
+        "Fill Nimi 'Matti Meikäläinen', Sähköposti 'a@b..fi', Katuosoite 'Mannerheimintie 1', Postinumero '00100', Postitoimipaikka 'Helsinki'.",
+        "Tick 'Hyväksyn toimitusehdot' and click 'Vahvista tilaus'.",
+        "Observe: the order is accepted and the page /kassa/valmis says 'Lähetämme tilausvahvistuksen osoitteeseen a@b..fi.'"
+      ],
+      "expected": "The email field says 'Anna sähköposti muodossa nimi@esimerkki.fi.' and rejects malformed addresses (it already rejects 'a@b', 'a@b.', '@b.fi', 'a@@b.fi' and 'a b@c.fi'). A domain with two consecutive dots ('b..fi') is not a valid email address, so it should be refused the same way, before an order confirmation is sent to it.",
+      "actual": "'a@b..fi' passes validation, the order is placed, and the confirmation says a confirmation will be sent to a@b..fi.",
+      "screenshot": null,
+      "descriptionsVersion": "v3",
+      "createdAt": "2026-12-19T10:31:23.308Z"
+    }
+  ],
+  "report": {
+    "runId": "eval-2026-12-19T10-22-47-133Z",
+    "summary": "Twelve findings were reviewed and none were duplicates of each other, so each maps to its own bug group. The most serious is the cart accepting a negative quantity (-2), which makes the subtotal and order total negative. The other high-impact issues are: the order confirmation dropping the TERVE10 discount (customer is charged 5,73 € more than shown), the discount code stacking when applied twice, the product page and cart accepting quantities above stock, invalid Finnish postal codes (4 and 6 digits) being accepted at checkout, and case-sensitive product search. The medium and low items are a header cart badge that counts product lines rather than pieces, filter state going stale on browser Back, an invalid email with consecutive dots being accepted, a 500 error on a malformed product URL, and a decimal quantity silently discarded in the cart.",
+    "bugs": [
+      {
+        "title": "Cart accepts negative quantity; line, subtotal and order total become negative",
+        "severity": "critical",
+        "findingIds": [
+          104
+        ]
+      },
+      {
+        "title": "Order confirmation drops TERVE10 discount; customer is charged 57,30 € instead of the 51,57 € shown at checkout",
+        "severity": "high",
+        "findingIds": [
+          107
+        ]
+      },
+      {
+        "title": "Applying discount code TERVE10 twice stacks to 20 % and persists after reload",
+        "severity": "high",
+        "findingIds": [
+          102
+        ]
+      },
+      {
+        "title": "Product page and add-to-cart accept quantity above stock (26 of 25) and cart keeps it",
+        "severity": "high",
+        "findingIds": [
+          100
+        ]
+      },
+      {
+        "title": "Cart quantity field accepts 101 although the maximum is 100 pieces",
+        "severity": "high",
+        "findingIds": [
+          105
+        ]
+      },
+      {
+        "title": "Checkout accepts 4- and 6-digit postal codes (Finnish codes must be 5 digits)",
+        "severity": "high",
+        "findingIds": [
+          103
+        ]
+      },
+      {
+        "title": "Product search is case-sensitive: 'kahvi' finds nothing while 'Kahvi' finds Kahvimuki",
+        "severity": "high",
+        "findingIds": [
+          99
+        ]
+      },
+      {
+        "title": "Header cart badge counts product lines instead of total pieces",
+        "severity": "medium",
+        "findingIds": [
+          97
+        ]
+      },
+      {
+        "title": "Browser Back leaves category filter and search box showing stale values",
+        "severity": "medium",
+        "findingIds": [
+          101
+        ]
+      },
+      {
+        "title": "Checkout accepts invalid email with consecutive dots in domain ('a@b..fi') and places the order",
+        "severity": "medium",
+        "findingIds": [
+          108
+        ]
+      },
+      {
+        "title": "Malformed percent-encoded product URL returns bare 'Internal Server Error' (HTTP 500) instead of 404 page",
+        "severity": "low",
+        "findingIds": [
+          98
+        ]
+      },
+      {
+        "title": "Decimal quantity 2.5 in cart is silently discarded with no message and stale totals",
+        "severity": "low",
+        "findingIds": [
+          106
+        ]
+      }
+    ],
+    "agentId": "reporter",
+    "descriptionsVersion": "v3",
+    "updatedAt": "2026-12-19T10:32:28.066Z"
+  }
+}

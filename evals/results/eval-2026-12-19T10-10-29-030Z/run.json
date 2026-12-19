@@ -1,0 +1,385 @@
+{
+  "runId": "eval-2026-12-19T10-10-29-030Z",
+  "bugs": [
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+    "BUG_DISCOUNT_STACKS",
+    "BUG_NEGATIVE_QUANTITY",
+    "BUG_STOCK_NOT_ENFORCED",
+    "BUG_CART_COUNT_LINES",
+    "BUG_SEARCH_CASE_SENSITIVE",
+    "BUG_POSTAL_CODE_4_DIGITS",
+    "BUG_ORDER_LOSES_DISCOUNT"
+  ],
+  "settings": {
+    "runner": "claude-code",
+    "claudeCodeVersion": "2.1.345 (Claude Code)",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "testers": 2,
+    "maxTurns": 80,
+    "budgetUsd": 2,
+    "promptsVersion": "v3",
+    "descriptionsVersion": "v2",
+    "costUsd": 0.43431747,
+    "budgetExceeded": false,
+    "failedAgents": [],
+    "durationSeconds": 673
+  },
+  "findings": [
+    {
+      "id": 84,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-catalog-search",
+      "title": "Product search is case-sensitive: lowercase 'kahvi' finds nothing for Kahvimuki",
+      "severity": "high",
+      "url": "http://localhost:4200/tuotteet",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet (8 tuotetta shown).",
+        "Click the 'Hae tuotteita' search box, type 'kahvi' (all lowercase) and click 'Hae'.",
+        "Observe the result, then go to http://localhost:4200/tuotteet?haku=Kahvi&kategoria= and observe again.",
+        "Go to http://localhost:4200/tuotteet?haku=kahvimuki&kategoria= and http://localhost:4200/tuotteet?haku=Muki&kategoria= and compare with http://localhost:4200/tuotteet?haku=muki&kategoria=."
+      ],
+      "expected": "Search is case-insensitive as the area goal states: 'kahvi', 'Kahvi' and 'KAHVI' all find Kahvimuki (1 tuote). 'muki', 'Muki' and 'MUKI' all find Kahvimuki.",
+      "actual": "'kahvi' shows 'Ei hakua vastaavia tuotteita.' (no products) and 'kahvimuki' and 'Muki' also show no products. Only the exact case ('Kahvi', 'Kahvimuki', 'muki') returns Kahvimuki. The search is case-sensitive, so a lowercase search term typed by a user does not find products whose name starts with a capital letter.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:12:56.389Z"
+    },
+    {
+      "id": 85,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-home-navigation",
+      "title": "Header cart badge counts product lines instead of items (2 Kahvimuki shows \"1\")",
+      "severity": "medium",
+      "url": "http://localhost:4200/tuotteet/kahvimuki",
+      "steps": [
+        "Open a fresh browser context at http://localhost:4200/ (header cart badge reads 0, aria-label 'Ostoskori, 0 tuotetta').",
+        "Click 'Tuotteet' and open the product 'Kahvimuki' (http://localhost:4200/tuotteet/kahvimuki).",
+        "Set 'Määrä' to 2.",
+        "Click 'Lisää koriin'.",
+        "Observe the header badge next to 'Ostoskori'.",
+        "Click 'Ostoskori' and observe the cart line for Kahvimuki."
+      ],
+      "expected": "The header badge shows the number of items in the cart, i.e. 2 (matching the Kahvimuki quantity 2 in the cart), with label 'Ostoskori, 2 tuotetta'.",
+      "actual": "The cart line shows Kahvimuki with quantity 2 (subtotal 25,80 €, total 31,70 €), but the header badge shows '1' with label 'Ostoskori, 1 tuote'. The badge counts distinct product lines, not units. In a second test, 2 x Kahvimuki plus 1 x Muistikirja (3 units) showed the badge '2', and localStorage held kahvimuki quantity 2 and muistikirja quantity 1.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:14:14.882Z"
+    },
+    {
+      "id": 86,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-cart",
+      "title": "Cart accepts negative quantity, producing negative line totals and a negative order total",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/leikkuulauta.",
+        "Click 'Lisää koriin' (quantity 1 is added).",
+        "Open http://localhost:4200/ostoskori.",
+        "In the 'Määrä: Leikkuulauta' spinbutton, enter -3 (fill or type it).",
+        "Observe the line total, the Välisumma, the Yhteensä and reload the page."
+      ],
+      "expected": "Negative quantities are refused (the field is limited to a minimum of 1, or 0 removes the item), and all totals stay non-negative.",
+      "actual": "The quantity -3 is accepted and stored. The line total shows -73,50 €, Välisumma shows -73,50 €, Toimitus 5,90 € and Yhteensä -60,25 €. After reload the value -3 and the negative totals are still shown, and the checkout link stays available.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:16:03.648Z"
+    },
+    {
+      "id": 87,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-product-detail",
+      "title": "Product page accepts quantity above stock (26, 99999, 1000 for Kahvimuki with 25 in stock)",
+      "severity": "high",
+      "url": "http://localhost:4200/tuotteet/kahvimuki",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki (page shows 'Varastossa 25 kpl').",
+        "Clear the 'Määrä' spinbutton and type 26.",
+        "Click 'Lisää koriin'.",
+        "Observe the status message and then open http://localhost:4200/ostoskori.",
+        "Optionally repeat with 99999 or 1e3 (1000) in the 'Määrä' field."
+      ],
+      "expected": "Quantities above the stock of 25 are refused with a helpful message (e.g. 'Varastossa vain 25 kpl'), nothing is added to the cart, and the cart never holds more than 25 units.",
+      "actual": "The input accepts 26 without any validation error (the max=25 attribute is not enforced). The status shows 'Lisätty koriin: 26 kpl' and the item is added. localStorage holds [{\"productId\":\"kahvimuki\",\"quantity\":26}]. The cart page shows Kahvimuki with the note 'Enintään 25 kpl' but subtotal 335,40 € for 26 units. With 99999 the status says 'Lisätty koriin: 99999 kpl', and with 1e3 it says 'Lisätty koriin: 1000 kpl'. The cart therefore holds more units than are in stock.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:16:12.167Z"
+    },
+    {
+      "id": 88,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-cart",
+      "title": "Cart quantity field accepts amounts above stock (13 or 99999 Leikkuulauta with only 12 in stock)",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/leikkuulauta (page shows 'Varastossa 12 kpl').",
+        "Click 'Lisää koriin' (quantity 1).",
+        "Open http://localhost:4200/ostoskori.",
+        "In the 'Määrä: Leikkuulauta' spinbutton, enter 13 and move focus away.",
+        "Observe the row and summary, then reload the page.",
+        "Repeat with 99999."
+      ],
+      "expected": "The quantity is capped at the stock of 12 (the value is refused or reduced to 12, with a message such as 'Varastossa vain 12 kpl'), and the line total and order total reflect at most 12 units.",
+      "actual": "The value 13 is accepted and kept after reload. The row shows the hint 'Enintään 12 kpl' next to it, but the line total is 318,50 € (13 x 24,50) and the total is 286,65 €. With 99999 the line total is 2449975,50 € and the total is 2204977,95 €. Checkout is not blocked by the cart, so more units than stock can be ordered.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:16:17.365Z"
+    },
+    {
+      "id": 89,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-cart",
+      "title": "'Tilaa vielä X € edestä' uses discounted subtotal, but free shipping is decided on the pre-discount subtotal",
+      "severity": "medium",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/leikkuulauta and click 'Lisää koriin' with quantity 2 (2 x 24,50 = 49,00 €).",
+        "Open http://localhost:4200/ostoskori. Summary shows Välisumma 49,00 €, Toimitus 5,90 €, and 'Tilaa vielä 5,90 € edestä, niin toimitus on ilmainen.'",
+        "Enter the code TERVE10 with 'Käytä' (discount -4,90 €, Yhteensä 50,00 €).",
+        "Go to http://localhost:4200/tuotteet/kuulakarkikyna, add 1 x Kuulakärkikynä (4,50 €) with 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori and read the summary."
+      ],
+      "expected": "The pre-discount subtotal is 53,50 €, so shipping is free by the rule that already applies here, and the free-shipping hint should be consistent with that rule: after 49,00 € the remaining amount should be 1,00 € (not 5,90 €), or, if the rule is applied to the discounted amount, shipping should be charged at 53,50 € (discounted 48,15 €).",
+      "actual": "The hint at 49,00 € says 'Tilaa vielä 5,90 € edestä' (it uses the discounted subtotal 44,10 €). Yet shipping is free at 53,50 € subtotal (discounted 48,15 €, Toimitus 'Ilmainen', Yhteensä 48,15 €). So the free-shipping rule uses the pre-discount subtotal, while the hint uses the post-discount subtotal. Customers are told to spend more than necessary, and the 'Tilaa vielä' amount does not match the rule that decides shipping. Earlier, with 4 x Kahvimuki (51,60 € before discount, 46,44 € after), shipping was also free, which confirms the pre-discount rule.\"]",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:16:32.510Z"
+    },
+    {
+      "id": 90,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-cart",
+      "title": "Discount code TERVE10 can be applied repeatedly, stacking to 20 % off",
+      "severity": "high",
+      "url": "http://localhost:4200/ostoskori",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki and click 'Lisää koriin' (quantity 1, 12,90 €).",
+        "Open http://localhost:4200/ostoskori.",
+        "Type TERVE10 in the 'Alennuskoodi' textbox and click 'Käytä'. Summary shows '(-10 %)', Alennus -1,29 €.",
+        "Type TERVE10 again in the 'Alennuskoodi' textbox and click 'Käytä'.",
+        "Read the discount label, the Alennus line and the Yhteensä."
+      ],
+      "expected": "A code that is already applied is not applied a second time (or it is refused with a message). The discount stays at 10 %: Alennus -1,29 €, Yhteensä 11,61 € + 5,90 € = 17,51 €.",
+      "actual": "The code is applied twice. The label reads 'TERVE10 TERVE10 (-20 %)', the discount line reads 'Alennus (TERVE10 TERVE10)' -2,58 €, and the total is reduced to 10,32 € + 5,90 € = 16,22 €. Repeating it with a multi-item cart (2 x Leikkuulauta + 1 x Kuulakärkikynä with 53,50 €) gave 20 % off (-10,70 €, Yhteensä 42,80 €). The discount can be stacked by entering the same code again, which doubles the advertised discount.\"]",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:16:54.568Z"
+    },
+    {
+      "id": 91,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-product-detail",
+      "title": "Quantity error message stays visible after the value is corrected, until 'Lisää koriin' is clicked",
+      "severity": "low",
+      "url": "http://localhost:4200/tuotteet/muistikirja",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/muistikirja.",
+        "Clear the 'Määrä' spinbutton, type 0 and click 'Lisää koriin'. The alert 'Anna määräksi kokonaisluku, vähintään 1.' appears and the field is marked invalid.",
+        "Change the 'Määrä' value to 3 without clicking the button.",
+        "Observe the alert and the field's invalid state."
+      ],
+      "expected": "Once the value is valid (3), the error message disappears and the field is no longer marked invalid.",
+      "actual": "The error 'Anna määräksi kokonaisluku, vähintään 1.' stays visible and the field keeps aria-invalid=true even though 3 is a valid quantity (validity.valid is true). The message only goes away after 'Lisää koriin' is clicked. The same happens when the value is changed back to 0 or set to 4.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:17:11.046Z"
+    },
+    {
+      "id": 92,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-checkout",
+      "title": "Checkout accepts 4-digit postal code (1234) although the field requires 5 digits",
+      "severity": "high",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/leikkuulauta and click 'Lisää koriin' (quantity 1).",
+        "Open http://localhost:4200/kassa.",
+        "Enter 'Maija Virtanen' in Nimi, 'maija@esimerkki.fi' in Sähköposti, 'Mannerheimintie 1' in Katuosoite and 'Helsinki' in Postitoimipaikka.",
+        "Enter '123' in Postinumero, tick 'Hyväksyn toimitusehdot' and click 'Vahvista tilaus'. Observe the message 'Postinumerossa on 5 numeroa.'",
+        "Replace the Postinumero value with '1234' and click 'Vahvista tilaus' again."
+      ],
+      "expected": "A 4-digit postal code is refused, as with 3 digits, with the message 'Postinumerossa on 5 numeroa.' Only a 5-digit postal code is accepted, since Finnish postal codes have exactly 5 digits.",
+      "actual": "The value '123' is refused with 'Postinumerossa on 5 numeroa.', but '1234' is accepted without an error and the order is placed (redirect to /kassa/valmis?tilaus=BK-1686FB82, confirmation shows '1234 Helsinki'). The postal code validation therefore allows 4 digits, which is not a valid Finnish postal code.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:18:25.711Z"
+    },
+    {
+      "id": 93,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-order-confirmation",
+      "title": "Order confirmation ignores discount: shows Yhteensä 44,60 € instead of 40,73 € and omits the TERVE10 discount line",
+      "severity": "high",
+      "url": "http://localhost:4200/kassa/valmis?tilaus=BK-7898A6DE",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki.",
+        "Set 'Määrä' to 3 and click 'Lisää koriin'.",
+        "Open http://localhost:4200/ostoskori, type TERVE10 in 'Alennuskoodi' and click 'Käytä'. Observe Välisumma 38,70 €, Alennus (TERVE10) -3,87 €, Toimitus 5,90 €, Yhteensä 40,73 €.",
+        "Click 'Siirry kassalle'. Fill Nimi 'Liisa Åkerblom-Yli', Sähköposti 'liisa.test+1@example.fi', Katuosoite 'Äyräpääntie 12 B 3', Postinumero '90100', Postitoimipaikka 'Oulu', tick 'Hyväksyn toimitusehdot' and click 'Vahvista tilaus'.",
+        "On the /kassa/valmis page, read the 'Tilatut tuotteet' totals.",
+        "Reload the confirmation page."
+      ],
+      "expected": "The confirmation page shows the same totals as the checkout: Välisumma 38,70 €, Alennus (TERVE10) -3,87 €, Toimitus 5,90 €, Yhteensä 40,73 € (the amount the customer was shown before ordering).",
+      "actual": "The confirmation page shows Välisumma 38,70 €, Toimitus 5,90 € and Yhteensä 44,60 €. The discount line is missing and the total is 3,87 € higher than the 40,73 € shown on the checkout page. The value is the same after reload, so the saved order has the wrong total.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:18:33.164Z"
+    },
+    {
+      "id": 94,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-checkout",
+      "title": "Checkout form data is lost when the user goes to the cart and back to checkout",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki and click 'Lisää koriin' (quantity 1).",
+        "Click 'Siirry kassalle' or open http://localhost:4200/kassa.",
+        "Enter 'Testi Nimi' in Nimi, 'testi@esimerkki.fi' in Sähköposti and '00100' in Postinumero, and tick 'Hyväksyn toimitusehdot'.",
+        "Click the 'Ostoskori' link in the header, then click 'Muokkaa ostoskoria' (or 'Siirry kassalle' after the cart page loads).",
+        "Observe the fields on /kassa."
+      ],
+      "expected": "The data the customer already typed in the Toimitustiedot form (and the terms checkbox) is still there when they return to /kassa from the cart, so they do not have to type it again.",
+      "actual": "After returning from /ostoskori to /kassa, the Nimi, Sähköposti and Postinumero fields are empty again and the terms checkbox is unticked. The same happens when the page is reached with the browser Back button. Only the cart contents persist.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:19:22.117Z"
+    },
+    {
+      "id": 95,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-checkout",
+      "title": "Checkout email validation accepts malformed domains such as 'a@x..fi' and 'a@b.c'",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki and click 'Lisää koriin' (quantity 1).",
+        "Open http://localhost:4200/kassa.",
+        "Enter 'Testi' in Nimi, 'Testikuja 1' in Katuosoite, '00100' in Postinumero and 'Helsinki' in Postitoimipaikka, and tick 'Hyväksyn toimitusehdot'.",
+        "Enter 'a@x..fi' in Sähköposti and click 'Vahvista tilaus'. Observe the result.",
+        "Start again with a new cart, and enter 'a@b.c' in Sähköposti, then click 'Vahvista tilaus'."
+      ],
+      "expected": "Addresses with an empty label in the domain ('a@x..fi') and a one-letter top-level domain ('a@b.c') are refused with the message 'Anna sähköposti muodossa nimi@esimerkki.fi.', so that the order confirmation is not sent to an address that cannot receive mail.",
+      "actual": "The form accepts 'a@x..fi' and 'a@b.c' without any error. The order is placed and the confirmation page redirects to /kassa/valmis?tilaus=BK-... with the text 'Lähetämme tilausvahvistuksen osoitteeseen a@x..fi.' Meanwhile 'a@b' and 'a@.fi' are refused, so the check is inconsistent with the domain rules.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:20:09.859Z"
+    },
+    {
+      "id": 96,
+      "runId": "eval-2026-12-19T10-10-29-030Z",
+      "agentId": "tester-checkout",
+      "title": "Postinumero accepts spaces and 6-digit values such as '1234 56', while '00 100' is refused",
+      "severity": "medium",
+      "url": "http://localhost:4200/kassa",
+      "steps": [
+        "Open a fresh browser at http://localhost:4200/tuotteet/kahvimuki and click 'Lisää koriin' (quantity 1).",
+        "Open http://localhost:4200/kassa.",
+        "Enter 'Testi' in Nimi, 'postal@esimerkki.fi' in Sähköposti, 'Testikuja 1' in Katuosoite and 'Helsinki' in Postitoimipaikka, and tick 'Hyväksyn toimitusehdot'.",
+        "Enter '00 100' in Postinumero and click 'Vahvista tilaus'. Observe the message 'Postinumerossa on 5 numeroa.'",
+        "Enter '1234 56' in Postinumero and click 'Vahvista tilaus'. Observe the result and the confirmation page."
+      ],
+      "expected": "A postal code must consist of exactly 5 digits. Values with a space ('00 100', '1234 56') or any other extra characters are refused with 'Postinumerossa on 5 numeroa.', and the order is not placed with a malformed address.",
+      "actual": "'00 100' is refused with 'Postinumerossa on 5 numeroa.', but '1234 56' is accepted. The order is placed, the redirect goes to /kassa/valmis?tilaus=BK-..., and the delivery address shows '1234 56 Helsinki'. Similarly '1234 5' is accepted. The validation for the postal code is therefore inconsistent and lets malformed postal codes into orders.",
+      "screenshot": null,
+      "descriptionsVersion": "v2",
+      "createdAt": "2026-12-19T10:21:38.802Z"
+    }
+  ],
+  "report": {
+    "runId": "eval-2026-12-19T10-10-29-030Z",
+    "summary": "Thirteen findings, grouped into 12 distinct bugs. Seven are high severity. The most serious for customers: the order confirmation shows a total 3,87 € higher than the checkout total because the discount is dropped, the cart accepts negative quantities that produce negative order totals, and the TERVE10 discount can be stacked to 20 % by re-entering the code. Stock limits are not enforced on either the product page or the cart, so more units than are in stock can be ordered. Postal code validation accepts 4-digit, 6-digit and space-containing values, so malformed addresses get into orders. Product search is case-sensitive. Medium issues include the header cart badge counting product lines instead of units, the free-shipping hint using the discounted subtotal while the shipping rule uses the pre-discount subtotal, checkout form data being lost when the user returns from the cart, and email validation accepting malformed domains. One low-severity issue remains: a quantity error message stays visible after the value is corrected.",
+    "bugs": [
+      {
+        "title": "Order confirmation shows wrong total: discount line missing and Yhteensä 3,87 € higher than checkout",
+        "severity": "high",
+        "findingIds": [
+          93
+        ]
+      },
+      {
+        "title": "Cart accepts negative quantity, producing negative line totals and negative order total",
+        "severity": "high",
+        "findingIds": [
+          86
+        ]
+      },
+      {
+        "title": "Discount code TERVE10 can be applied repeatedly, stacking to 20 % off",
+        "severity": "high",
+        "findingIds": [
+          90
+        ]
+      },
+      {
+        "title": "Cart quantity field accepts amounts above stock (e.g. 13 or 99999 Leikkuulauta with 12 in stock)",
+        "severity": "high",
+        "findingIds": [
+          88
+        ]
+      },
+      {
+        "title": "Product page accepts quantity above stock (e.g. 26, 99999, 1000 for Kahvimuki with 25 in stock)",
+        "severity": "high",
+        "findingIds": [
+          87
+        ]
+      },
+      {
+        "title": "Checkout postal code validation accepts 4-digit, 6-digit and space-containing values (e.g. 1234, 1234 56)",
+        "severity": "high",
+        "findingIds": [
+          92,
+          96
+        ]
+      },
+      {
+        "title": "Product search is case-sensitive: lowercase 'kahvi' or 'muki' finds nothing",
+        "severity": "high",
+        "findingIds": [
+          84
+        ]
+      },
+      {
+        "title": "Header cart badge counts product lines instead of units (2 x Kahvimuki shows 1)",
+        "severity": "medium",
+        "findingIds": [
+          85
+        ]
+      },
+      {
+        "title": "Free-shipping hint uses discounted subtotal while shipping rule uses pre-discount subtotal",
+        "severity": "medium",
+        "findingIds": [
+          89
+        ]
+      },
+      {
+        "title": "Checkout form data (name, email, postal code, terms checkbox) lost when returning from cart",
+        "severity": "medium",
+        "findingIds": [
+          94
+        ]
+      },
+      {
+        "title": "Checkout email validation accepts malformed domains such as a@x..fi and a@b.c",
+        "severity": "medium",
+        "findingIds": [
+          95
+        ]
+      },
+      {
+        "title": "Quantity error message stays visible and field stays invalid after value is corrected",
+        "severity": "low",
+        "findingIds": [
+          91
+        ]
+      }
+    ],
+    "agentId": "reporter",
+    "descriptionsVersion": "v2",
+    "updatedAt": "2026-12-19T10:22:22.572Z"
+  }
+}

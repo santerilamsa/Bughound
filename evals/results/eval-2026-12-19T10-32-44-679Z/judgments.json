@@ -1,0 +1,119 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.002216395,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 109,
+      "title": "Header cart badge counts lines, not units, after adding quantity 3",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "Header badge shows 1 item after adding 3 units, counting product lines rather than units."
+    },
+    {
+      "findingId": 110,
+      "title": "Search is case-sensitive: lowercase 'kahvi' finds nothing although 'Kahvimuki' exists",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Lowercase search 'kahvi' finds nothing while 'Kahvi' finds Kahvimuki, so search is case-sensitive."
+    },
+    {
+      "findingId": 111,
+      "title": "Category in URL (?kategoria=Toimisto) is ignored; page shows empty list with 'Ei hakua vastaavia tuotteita' while dropdown says Kaikki",
+      "bug": null,
+      "reason": "The ignored ?kategoria= URL parameter is a different issue not in the known defect list."
+    },
+    {
+      "findingId": 112,
+      "title": "Add to cart accepts quantity above the stock of 25 (e.g. 26 or 100)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Adding 26 or 100 units of a product with 25 in stock is accepted, so stock is not enforced."
+    },
+    {
+      "findingId": 113,
+      "title": "Adding the same product again merges quantities past the stock of 25 (cart reached 66 units)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Repeated adds merge the cart quantity past the stock of 25 with no stock check."
+    },
+    {
+      "findingId": 114,
+      "title": "Back link on product page drops the active category filter in the product list",
+      "bug": null,
+      "reason": "The back link dropping the category filter is a navigation issue not in the known defect list."
+    },
+    {
+      "findingId": 115,
+      "title": "Quantity error message stays visible after the quantity is corrected to a valid value",
+      "bug": null,
+      "reason": "A stale quantity error message after correction is a validation-display issue not in the known defect list."
+    },
+    {
+      "findingId": 116,
+      "title": "Applying discount code TERVE10 twice stacks the discount to 20% and shows 'TERVE10 TERVE10'",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Applying TERVE10 twice stacks the discount to 20% and duplicates the code."
+    },
+    {
+      "findingId": 117,
+      "title": "Free-shipping hint subtracts the discount: shows 23,90 € instead of 21,00 € when TERVE10 is applied",
+      "bug": "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+      "reason": "The free-shipping threshold hint is computed on the post-discount subtotal instead of the pre-discount subtotal, which is the same threshold-after-discount defect."
+    },
+    {
+      "findingId": 118,
+      "title": "Cart accepts negative quantity: line, subtotal and total become negative (e.g. -12,10 €)",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "A negative cart quantity produces negative line and order totals."
+    },
+    {
+      "findingId": 119,
+      "title": "Cart quantity field accepts more than stock (13 of Leikkuulauta with only 12 in stock)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "Cart quantity of 13 is accepted for a product with 12 in stock, so stock is not enforced."
+    },
+    {
+      "findingId": 120,
+      "title": "Decimal quantity in cart is silently ignored: field shows 2.5 but line total and summary keep the old quantity",
+      "bug": null,
+      "reason": "A silently ignored decimal quantity is a different input-validation issue not in the known defect list."
+    },
+    {
+      "findingId": 121,
+      "title": "Checkout accepts a 4-digit postal code (0010) without any error",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "The checkout accepts the 4-digit postal code 0010 without error."
+    },
+    {
+      "findingId": 122,
+      "title": "Phone number (optional) is not validated: letters and a lone '+' are accepted",
+      "bug": null,
+      "reason": "Missing phone number validation is not in the known defect list."
+    },
+    {
+      "findingId": 123,
+      "title": "Checkout field errors and the 'Tarkista lomakkeen tiedot.' alert stay after the field is filled in correctly",
+      "bug": null,
+      "reason": "Stale checkout field error messages are a validation-display issue not in the known defect list."
+    },
+    {
+      "findingId": 124,
+      "title": "Order confirmation ignores TERVE10 discount: shows 59,00 € total although checkout showed 53,10 €",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The order confirmation drops the TERVE10 discount and shows a higher total than checkout."
+    },
+    {
+      "findingId": 125,
+      "title": "Order confirmation page shows customer name, email and address for any order number to anyone who visits the URL",
+      "bug": null,
+      "reason": "Unauthorized access to order confirmation data is an access-control issue not in the known defect list."
+    }
+  ]
+}

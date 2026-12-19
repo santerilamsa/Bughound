@@ -1,0 +1,89 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.001771645,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 97,
+      "title": "Header cart badge counts product lines instead of total items",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header badge counts product lines (2) instead of total pieces (3 or 4), which is the listed cart-count defect."
+    },
+    {
+      "findingId": 98,
+      "title": "Malformed percent-encoded product URL shows bare 'Internal Server Error' page",
+      "bug": null,
+      "reason": "A malformed percent-encoded product URL returning a bare 500 page is not among the known defects."
+    },
+    {
+      "findingId": 99,
+      "title": "Product search is case-sensitive: 'kahvi' finds nothing while 'Kahvi' finds Kahvimuki",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Search only matches when letter case equals the product name's case, which is the listed case-sensitive search defect."
+    },
+    {
+      "findingId": 100,
+      "title": "Product page accepts quantity above stock (26 of 25) and cart keeps it",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The product page and cart accept 26 pieces when only 25 are in stock, which is the stock-not-enforced defect."
+    },
+    {
+      "findingId": 101,
+      "title": "Browser Back to the plain product list leaves the category filter and search box showing old values",
+      "bug": null,
+      "reason": "Stale category and search form values after browser Back are a UI state issue not covered by any known defect."
+    },
+    {
+      "findingId": 102,
+      "title": "Applying discount code TERVE10 twice stacks to 20 % off and shows \"TERVE10 TERVE10\"",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Applying TERVE10 a second time stacks it to 20 % off, which is the discount-stacking defect."
+    },
+    {
+      "findingId": 103,
+      "title": "Checkout accepts 4- and 6-digit postal codes (Finnish codes must be 5 digits)",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "The checkout accepts 4- and 6-digit postal codes instead of requiring 5 digits, matching the postal code defect."
+    },
+    {
+      "findingId": 104,
+      "title": "Cart accepts negative quantity: line total, subtotal and grand total become negative",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "The cart accepts quantity -2, producing negative line, subtotal and total, which is the negative-quantity defect."
+    },
+    {
+      "findingId": 105,
+      "title": "Cart page quantity field accepts 101 although the line says 'Enintään 100 kpl'",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart accepts 101 pieces when only 100 are in stock, so stock is not enforced."
+    },
+    {
+      "findingId": 106,
+      "title": "Decimal quantity in cart shows 2.5 in the field but keeps the old line total and gives no message",
+      "bug": null,
+      "reason": "A decimal quantity silently discarded in the cart is not among the known defects."
+    },
+    {
+      "findingId": 107,
+      "title": "Order confirmation drops the TERVE10 discount: checkout shows 51,57 € but the order is confirmed at 57,30 €",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The order confirmation drops the TERVE10 discount, so the confirmed total is higher than the checkout total."
+    },
+    {
+      "findingId": 108,
+      "title": "Checkout accepts invalid email 'a@b..fi' (consecutive dots in domain) and places the order",
+      "bug": null,
+      "reason": "Accepting an email with consecutive dots in the domain is not among the known defects."
+    }
+  ]
+}
