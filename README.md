@@ -16,17 +16,27 @@ Kauppaan on istutettu tahallaan kahdeksan bugia. Koska oikeat vastaukset tiedet�
 
 ## Tulokset
 
-Kolme ajoa, joissa kaikki kahdeksan bugia olivat päällä (Claude Haiku 5.5, 16.12.2026):
+Kolme ajoa, joissa kaikki kahdeksan bugia olivat päällä (Claude Haiku 5.5, oletuskuvaukset v2, 19.12.2026):
 
 | | Löydetyt bugit | Oikeita raportteja | Hinta | Kesto |
 | --- | --- | --- | --- | --- |
-| **Keskiarvo** | **92 %** | **70 %** | **0,22 $** | **9 min** |
-| Paras ajo | 8 / 8 | 82 % | 0,24 $ | 13 min |
-| Heikoin ajo | 6 / 8 | 47 % | 0,21 $ | 8 min |
+| **Keskiarvo** | **100 %** | **63 %** | **0,35 $** | **10 min** |
+| Paras ajo | 8 / 8 | 75 % | 0,43 $ | 11 min |
+| Heikoin ajo | 8 / 8 | 56 % | 0,22 $ | 8 min |
 
-- Agentit löysivät kahdessa ajossa kolmesta **kaikki bugit**, myös vaikeimmat.
-- Heikkous on **väärät hälytykset**: kaupassa, jossa ei ole yhtään bugia, agentit raportoivat silti 8 "bugia", esimerkiksi käytettävyyshuomioita.
-- Tulokset vaihtelevat paljon ajosta toiseen, joten **yksi ajo ei riitä mittaukseksi**.
+Hinnat ovat laskennallisia, koska ajot tehtiin Claude-tilauksella.
+
+- Agentit löysivät **kaikki bugit jokaisessa ajossa**, myös vaikeimmat.
+- Heikkous on **väärät hälytykset**: 2–6 raporttia ajoa kohden ei ollut oikea bugi, vaan esimerkiksi käytettävyyshuomio.
+- Tulokset vaihtelevat ajosta toiseen, joten **yksi ajo ei riitä mittaukseksi**.
+
+### Koe: työkalukuvausten sanamuoto
+
+Kuvausten versio v3 vaatii löydökseltä näyttöä: bugi pitää toistaa kahdesti. Kolme ajoa kummallakin versiolla ([taulukko](docs/tekninen-kuvaus.md#evalit)):
+
+- v3 puolitti väärät hälytykset (4,3 → 2,0 ajoa kohden) ja nosti oikeiden raporttien osuuden 63 %:sta 74 %:iin.
+- Mutta löydetyt bugit laskivat 100 %:sta 92 %:iin: v3 jätti kahdesti löytämättä vaikean bugin `BUG_FREE_SHIPPING_BEFORE_DISCOUNT`.
+- Kolme ajoa versiota kohden on pieni otos, joten oletus pysyy v2:na.
 
 ## Miten se toimii
 
