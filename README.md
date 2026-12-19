@@ -55,5 +55,3 @@ flowchart LR
 ## Tekniikat
 
 TypeScript · Next.js · Model Context Protocol (MCP) · Playwright · Claude API · SQLite + Drizzle · Tailwind CSS + shadcn/ui · Vitest · GitHub Actions
-
-Tarkempi rakenne, istutetut bugit ja eval-ajojen komennot: [tekninen kuvaus](docs/tekninen-kuvaus.md).
