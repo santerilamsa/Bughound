@@ -34,14 +34,6 @@ Hinnat ovat laskennallisia, koska ajot tehtiin Claude-tilauksella.
 
 *Paras ajo hallintapaneelin katselimessa: jokainen löydös on linkitetty agentin askeleeseen, jossa se raportoitiin.*
 
-### Koe: työkalukuvausten sanamuoto
-
-Kuvausten versio v3 vaatii löydökseltä näyttöä: bugi pitää toistaa kahdesti. Kolme ajoa kummallakin versiolla ([taulukko](docs/tekninen-kuvaus.md#evalit)):
-
-- v3 puolitti väärät hälytykset (4,3 → 2,0 ajoa kohden) ja nosti oikeiden raporttien osuuden 63 %:sta 74 %:iin.
-- Mutta löydetyt bugit laskivat 100 %:sta 92 %:iin: v3 jätti kahdesti löytämättä vaikean bugin `BUG_FREE_SHIPPING_BEFORE_DISCOUNT`.
-- Kolme ajoa versiota kohden on pieni otos, joten oletus pysyy v2:na.
-
 ## Miten se toimii
 
 ```mermaid
