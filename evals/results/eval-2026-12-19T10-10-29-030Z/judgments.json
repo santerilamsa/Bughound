@@ -1,0 +1,95 @@
+{
+  "judge": "claude-haiku-5-5",
+  "judgeVersion": "v1",
+  "costUsd": 0.00225195,
+  "bugs": {
+    "BUG_FREE_SHIPPING_BEFORE_DISCOUNT": "Shipping is free although the total after the discount is below the 50 € free shipping limit.",
+    "BUG_DISCOUNT_STACKS": "The discount code can be applied more than once and the discounts add up (20 %, 30 % …).",
+    "BUG_NEGATIVE_QUANTITY": "A cart quantity can be set to a negative number, giving a negative line total and lowering the subtotal.",
+    "BUG_STOCK_NOT_ENFORCED": "More items than are in stock can be added to the cart and ordered.",
+    "BUG_CART_COUNT_LINES": "The cart count in the header shows the number of different products, not the number of items.",
+    "BUG_SEARCH_CASE_SENSITIVE": "Product search is case-sensitive: lower-case search does not find capitalised product names.",
+    "BUG_POSTAL_CODE_4_DIGITS": "The checkout accepts a 4-digit postal code although Finnish postal codes have 5 digits.",
+    "BUG_ORDER_LOSES_DISCOUNT": "After ordering with a discount code the confirmation shows a higher total than the checkout did: the discount is lost."
+  },
+  "judgments": [
+    {
+      "findingId": 84,
+      "title": "Product search is case-sensitive: lowercase 'kahvi' finds nothing for Kahvimuki",
+      "bug": "BUG_SEARCH_CASE_SENSITIVE",
+      "reason": "Lowercase search terms fail to find capitalised product names, which is the case-sensitive search defect."
+    },
+    {
+      "findingId": 85,
+      "title": "Header cart badge counts product lines instead of items (2 Kahvimuki shows \"1\")",
+      "bug": "BUG_CART_COUNT_LINES",
+      "reason": "The header badge shows distinct product lines (1) instead of the total units (2) for 2 x Kahvimuki."
+    },
+    {
+      "findingId": 86,
+      "title": "Cart accepts negative quantity, producing negative line totals and a negative order total",
+      "bug": "BUG_NEGATIVE_QUANTITY",
+      "reason": "The cart accepts quantity -3, producing negative line and order totals."
+    },
+    {
+      "findingId": 87,
+      "title": "Product page accepts quantity above stock (26, 99999, 1000 for Kahvimuki with 25 in stock)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The product page lets the cart hold 26, 99999 or 1000 Kahvimuki against 25 in stock."
+    },
+    {
+      "findingId": 88,
+      "title": "Cart quantity field accepts amounts above stock (13 or 99999 Leikkuulauta with only 12 in stock)",
+      "bug": "BUG_STOCK_NOT_ENFORCED",
+      "reason": "The cart quantity field accepts 13 or 99999 Leikkuulauta against 12 in stock, so the cart holds more than is in stock."
+    },
+    {
+      "findingId": 89,
+      "title": "'Tilaa vielä X € edestä' uses discounted subtotal, but free shipping is decided on the pre-discount subtotal",
+      "bug": "BUG_FREE_SHIPPING_BEFORE_DISCOUNT",
+      "reason": "Shipping is decided on the pre-discount subtotal while the hint uses the discounted one, which is the free-shipping-before-discount inconsistency."
+    },
+    {
+      "findingId": 90,
+      "title": "Discount code TERVE10 can be applied repeatedly, stacking to 20 % off",
+      "bug": "BUG_DISCOUNT_STACKS",
+      "reason": "Re-entering TERVE10 stacks it to 20 % off, the same discount-stacking defect."
+    },
+    {
+      "findingId": 91,
+      "title": "Quantity error message stays visible after the value is corrected, until 'Lisää koriin' is clicked",
+      "bug": null,
+      "reason": "A stale validation message after correcting the quantity is a separate UI issue not covered by any known defect."
+    },
+    {
+      "findingId": 92,
+      "title": "Checkout accepts 4-digit postal code (1234) although the field requires 5 digits",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "The checkout accepts the 4-digit postal code 1234 and places the order."
+    },
+    {
+      "findingId": 93,
+      "title": "Order confirmation ignores discount: shows Yhteensä 44,60 € instead of 40,73 € and omits the TERVE10 discount line",
+      "bug": "BUG_ORDER_LOSES_DISCOUNT",
+      "reason": "The confirmation drops the TERVE10 discount line and shows 44,60 € instead of the checkout total of 40,73 €."
+    },
+    {
+      "findingId": 94,
+      "title": "Checkout form data is lost when the user goes to the cart and back to checkout",
+      "bug": null,
+      "reason": "Losing checkout form data when navigating back from the cart is not among the known defects."
+    },
+    {
+      "findingId": 95,
+      "title": "Checkout email validation accepts malformed domains such as 'a@x..fi' and 'a@b.c'",
+      "bug": null,
+      "reason": "Email validation accepting malformed domains is not among the known defects."
+    },
+    {
+      "findingId": 96,
+      "title": "Postinumero accepts spaces and 6-digit values such as '1234 56', while '00 100' is refused",
+      "bug": "BUG_POSTAL_CODE_4_DIGITS",
+      "reason": "Lenient postal-code validation lets malformed values like '1234 56' and '1234 5' into orders, which is the same loose postal-code check as the 4-digit defect; it is the only postal-code defect listed."
+    }
+  ]
+}
