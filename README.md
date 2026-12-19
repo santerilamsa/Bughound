@@ -30,6 +30,10 @@ Hinnat ovat laskennallisia, koska ajot tehtiin Claude-tilauksella.
 - Heikkous on **väärät hälytykset**: 2–6 raporttia ajoa kohden ei ollut oikea bugi, vaan esimerkiksi käytettävyyshuomio.
 - Tulokset vaihtelevat ajosta toiseen, joten **yksi ajo ei riitä mittaukseksi**.
 
+![Ajojen katselin: agenttien työkalukutsut aikajanalla, valitun askeleen tiedot ja löydetyt bugit](docs/kuvat/ajon-jalki.png)
+
+*Paras ajo hallintapaneelin katselimessa: jokainen löydös on linkitetty agentin askeleeseen, jossa se raportoitiin.*
+
 ### Koe: työkalukuvausten sanamuoto
 
 Kuvausten versio v3 vaatii löydökseltä näyttöä: bugi pitää toistaa kahdesti. Kolme ajoa kummallakin versiolla ([taulukko](docs/tekninen-kuvaus.md#evalit)):
