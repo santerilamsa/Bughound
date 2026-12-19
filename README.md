@@ -10,9 +10,9 @@ Kauppaan on istutettu tahallaan kahdeksan bugia. Koska oikeat vastaukset tiedet�
 - **Montako raporteista oli oikeita bugeja** eikä vääriä hälytyksiä (precision)
 - **Paljonko ajo maksoi**
 
-![Hallintapaneeli: jokaisen agentin toiminta aikajanalla ja löydetyt bugit kortteina](docs/kuvat/live-ajo.png)
+![Live-ajo: agenttien työkalukutsut kasvavat aikajanalle ja löydetyt bugit ilmestyvät kortteina](docs/kuvat/live-ajo.gif)
 
-*Hallintapaneelin Live-ajo-näkymä esimerkkidatalla.*
+*Oikea ajo (Claude Haiku 5.5, 19.12.2026) toistettuna hallintapaneelin Live-ajo-näkymässä 25 kertaa nopeampana. Jokaisella agentilla on oma kaistansa, ja punainen salmiakki on tallennettu bugi.*
 
 ## Tulokset
 
@@ -54,7 +54,7 @@ flowchart LR
 ## Mikä tässä on erityistä
 
 - **Mitataan, ei arvata.** Agentin laatua ei arvioida demon perusteella, vaan toistettavasti tunnettua oikeaa vastausta vastaan.
-- **Jokainen askel tallentuu.** Jokainen agentin klikkaus, kesto ja hinta tallentuu, joten virheen syyn näkee jälkikäteen, ja kaksi ajoa voi verrata rinnakkain.
+- **Jokainen askel tallentuu.** Jokainen agentin klikkaus, kesto ja hinta tallentuu. Ajoa voi seurata livenä, virheen syyn näkee jälkikäteen, ja kaksi ajoa voi verrata rinnakkain.
 - **Huijaaminen on estetty.** Agentti näkee kaupan vain selaimen kautta. Bugit päätetään palvelimella, joten niitä ei voi päätellä sivun koodista, ja testi valvoo tätä.
 - **Tutkimuskysymys.** Agentit kirjaavat bugit oman MCP-palvelimen kautta, ja sen työkalukuvaukset on versioitu. Näin voi mitata, **miten työkalujen kuvausteksti vaikuttaa agenttien tuloksiin**.
 
