@@ -50,7 +50,7 @@ flowchart LR
 - **Mitataan, ei arvata.** Agentin laatua ei arvioida demon perusteella, vaan toistettavasti tunnettua oikeaa vastausta vastaan.
 - **Jokainen askel tallentuu.** Jokainen agentin klikkaus, kesto ja hinta tallentuu, joten virheen syyn näkee jälkikäteen, ja kaksi ajoa voi verrata rinnakkain.
 - **Huijaaminen on estetty.** Agentti näkee kaupan vain selaimen kautta. Bugit päätetään palvelimella, joten niitä ei voi päätellä sivun koodista, ja testi valvoo tätä.
-- **Tutkimuskysymys.** Agentit kirjaavat bugit oman MCP-palvelimen kautta, ja sen työkalukuvaukset on versioitu. Näin voi mitata, **miten työkalujen kuvausteksti vaikuttaa agenttien tuloksiin**. Tästä tulee opinnäytetyöni aihe.
+- **Tutkimuskysymys.** Agentit kirjaavat bugit oman MCP-palvelimen kautta, ja sen työkalukuvaukset on versioitu. Näin voi mitata, **miten työkalujen kuvausteksti vaikuttaa agenttien tuloksiin**.
 
 ## Tekniikat
 
