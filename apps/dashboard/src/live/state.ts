@@ -201,7 +201,7 @@ export function buildRunView(events: readonly (RunEvent | TraceLine)[]): RunView
         call.endAt = traced.durationMs === undefined ? at : call.at + traced.durationMs;
         call.result = {
           isError: event.isError,
-          text: event.text,
+          text: stripAnsi(event.text),
           images: event.images,
           ...(traced.textLength === undefined ? {} : { textLength: traced.textLength }),
           ...(traced.screenshots?.length ? { screenshots: traced.screenshots } : {}),
@@ -259,6 +259,13 @@ export function buildRunView(events: readonly (RunEvent | TraceLine)[]): RunView
 }
 
 /** The finding is what the agent sent to create_finding; the result adds the id. */
+// Playwright's error messages carry terminal colour codes such as "\u001b[2m".
+const ANSI = /\u001b\[[0-9;]*m/g;
+
+export function stripAnsi(text: string): string {
+  return text.replace(ANSI, "");
+}
+
 function toFinding(call: ToolCall, at: number, resultText: string): Finding | undefined {
   const input = call.input as Partial<Finding> | null;
   if (!input?.title || !input.severity) return undefined;

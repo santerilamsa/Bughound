@@ -59,3 +59,11 @@ describe("buildRunView", () => {
     expect(view.calls.filter((c) => !c.result).map((c) => c.interrupted)).toEqual([true]);
   });
 });
+
+describe("tool results", () => {
+  it("drops terminal colour codes from the result text", () => {
+    const sent = call(0, "1", "browser_type", {});
+    const view = buildRunView([sent, result(1, "1", "Call log:\u001b[2m - waiting\u001b[22m", true)]);
+    expect(view.calls[0]?.result?.text).toBe("Call log: - waiting");
+  });
+});
