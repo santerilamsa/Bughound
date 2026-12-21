@@ -12,11 +12,8 @@ Kauppaan on istutettu tahallaan kahdeksan bugia. Koska oikeat vastaukset tiedet�
 
 ![Live-ajo: agenttien työkalukutsut kasvavat aikajanalle ja löydetyt bugit ilmestyvät kortteina](docs/kuvat/live-ajo.gif)
 
-*Oikea ajo (Claude Haiku 5.5, 19.12.2026) toistettuna hallintapaneelin Live-ajo-näkymässä 25 kertaa nopeampana. Jokaisella agentilla on oma kaistansa, ja punainen salmiakki on tallennettu bugi.*
 
 ## Tulokset
-
-Kolme ajoa, joissa kaikki kahdeksan bugia olivat päällä (Claude Haiku 5.5, oletuskuvaukset v2, 19.12.2026):
 
 | | Löydetyt bugit | Oikeita raportteja | Hinta | Kesto |
 | --- | --- | --- | --- | --- |
